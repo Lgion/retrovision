@@ -1104,17 +1104,17 @@ export default function ArrowPuzzle({
             setVictoryPhase(0);
             startGame(boardSize, mode === 'wire' ? (boardSize === 16 ? 75 : 300) : (boardSize === 16 ? 85 : 250));
           }}
-          restartText="🔄 Recommencer"
+          restartText="🔄 Rejouer"
           onContinue={() => {
             setVictoryPhase(0);
             startGame(boardSize, mode === 'wire' ? (boardSize === 16 ? 75 : 300) : (boardSize === 16 ? 85 : 250));
           }}
           continueText="Nouveau Défi"
-          onBack={() => {
+          onBack={isIntermission ? onBack : () => {
             setVictoryPhase(0);
             setGameState('menu');
           }}
-          backText="🏠 Menu"
+          backText={isIntermission ? "← Retour au Hub" : "🏠 Menu"}
           isIntermission={isIntermission}
           onIntermissionComplete={onIntermissionComplete}
           onIntermissionRequest={onIntermissionRequest}

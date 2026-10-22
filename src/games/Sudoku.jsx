@@ -1209,11 +1209,11 @@ export default function Sudoku({
             startGame(difficulty);
           }}
           continueText="Nouveau Sudoku"
-          onBack={() => {
+          onBack={isIntermission ? onBack : () => {
             setVictory(false);
             setGameState('menu');
           }}
-          backText="🏠 Menu"
+          backText={isIntermission ? "← Retour au Hub" : "🏠 Menu"}
           isIntermission={isIntermission}
           onIntermissionComplete={onIntermissionComplete}
           onIntermissionRequest={onIntermissionRequest}

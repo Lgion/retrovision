@@ -590,10 +590,10 @@ export default function Minesweeper({
       )}
 
       {/* Victory Overlays */}
-      {victoryPhase > 0 && (
+      {victoryPhase > 0 && victoryPhase < 3 && (
         <div style={{
           position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-          background: victoryPhase === 3 ? 'rgba(255, 255, 255, 0.95)' : 'rgba(0, 0, 0, 0.7)',
+          background: 'rgba(0, 0, 0, 0.7)',
           backdropFilter: 'blur(10px)', zIndex: 100, display: 'flex', flexDirection: 'column',
           justifyContent: 'center', alignItems: 'center', animation: 'fadeIn 0.5s'
         }}>
@@ -613,44 +613,44 @@ export default function Minesweeper({
           {victoryPhase === 1 && (
             <h2 style={{ fontSize: '4rem', color: '#39FF14', margin: 0, animation: 'popIn 0.8s' }}>SÉCURISÉ !</h2>
           )}
-
-          {/* Unified Victory Overlay */}
-          <GameVictoryOverlay
-            isOpen={victoryPhase === 3}
-            gameKey="mines"
-            score={Math.max(1000 - moves * 5, 100)}
-            title="ZONE PACIFIÉE !"
-            badgeIcon="🛡️"
-            subtitle="Toutes les mines ont été déjouées avec succès !"
-            stats={[
-              { label: 'Coups', value: moves }
-            ]}
-            onRestart={() => {
-              setVictoryPhase(0);
-              startGame(boardSize, numMines);
-            }}
-            restartText="🔄 Rejouer"
-            onContinue={() => {
-              setVictoryPhase(0);
-              startGame(boardSize, numMines);
-            }}
-            continueText="Nouvelle Partie"
-            onBack={() => {
-              setVictoryPhase(0);
-              setGameState('menu');
-            }}
-            backText="🏠 Menu"
-            isIntermission={isIntermission}
-            onIntermissionComplete={onIntermissionComplete}
-            onIntermissionRequest={onIntermissionRequest}
-            upcomingIntermission={upcomingIntermission}
-            onSelectUpcomingIntermission={onSelectUpcomingIntermission}
-            onShuffleUpcomingIntermission={onShuffleUpcomingIntermission}
-            intermissionConfig={intermissionConfig}
-            intermissionGames={intermissionGames}
-          />
         </div>
       )}
+
+      {/* Unified Victory Overlay */}
+      <GameVictoryOverlay
+        isOpen={victoryPhase === 3}
+        gameKey="mines"
+        score={Math.max(1000 - moves * 5, 100)}
+        title="ZONE PACIFIÉE !"
+        badgeIcon="🛡️"
+        subtitle="Toutes les mines ont été déjouées avec succès !"
+        stats={[
+          { label: 'Coups', value: moves }
+        ]}
+        onRestart={() => {
+          setVictoryPhase(0);
+          startGame(boardSize, numMines);
+        }}
+        restartText="🔄 Rejouer"
+        onContinue={() => {
+          setVictoryPhase(0);
+          startGame(boardSize, numMines);
+        }}
+        continueText="Nouvelle Partie"
+        onBack={isIntermission ? onBack : () => {
+          setVictoryPhase(0);
+          setGameState('menu');
+        }}
+        backText={isIntermission ? "← Retour au Hub" : "🏠 Menu"}
+        isIntermission={isIntermission}
+        onIntermissionComplete={onIntermissionComplete}
+        onIntermissionRequest={onIntermissionRequest}
+        upcomingIntermission={upcomingIntermission}
+        onSelectUpcomingIntermission={onSelectUpcomingIntermission}
+        onShuffleUpcomingIntermission={onShuffleUpcomingIntermission}
+        intermissionConfig={intermissionConfig}
+        intermissionGames={intermissionGames}
+      />
     </div>
     </>
   );

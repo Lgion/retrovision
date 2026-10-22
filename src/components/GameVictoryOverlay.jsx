@@ -2,22 +2,18 @@ import React, { useEffect, useState, useRef } from 'react';
 import { sound } from '../utils/sound';
 import IntermissionProposal from './IntermissionProposal';
 
+const KIND_WORDS = [
+  "Prends tout ton temps, chaque instant de jeu fait progresser ton cerveau.",
+  "Chaque petit pas renforce tes repères et ta confiance.",
+  "Bravo pour ta patience et ta détermination aujourd'hui.",
+  "La régularité et le calme créent chaque jour de nouveaux chemins.",
+  "Ton regard et ton esprit s'harmonisent un peu plus à chaque manche.",
+  "Savoure cette belle victoire, tu as fait un travail formidable !"
+];
+
 /**
  * GameVictoryOverlay
  * Composant unifié et standardisé de fin de partie pour TOUS les jeux de RetroVision.
- *
- * Déroulement conforme au modèle de référence Mahjong Zen :
- * 1. Jingle sonore de victoire immédiat (sound.playPowerup)
- * 2. Pluie de confettis plein écran qui commence immédiatement
- * 3. Temporisation (1.5s à 2.0s via delayFadeIn) : la grille résolue reste visible sous les confettis
- * 4. Apparition en fondu doux de la carte de victoire Néo-Arcade :
- *    - Fond sombre vitré cyan/teal (rgba(8, 60, 84, 0.95), blur)
- *    - Bordure néon cyan éclatante (#38bdf8, glow 40px)
- *    - Trophée d'or animé rebondissant 🏆
- *    - Titre éclatant 'FÉLICITATIONS !'
- *    - Score & statistiques harmonisées
- *    - Carrousel d'entracte <IntermissionProposal />
- *    - Boutons d'actions secondaires ergonomiques (Rejouer, Retour Hub)
  */
 export default function GameVictoryOverlay({
   isOpen = false,
@@ -46,12 +42,20 @@ export default function GameVictoryOverlay({
   intermissionGames = null
 }) {
   const [confetti, setConfetti] = useState([]);
+  const [encouragement, setEncouragement] = useState(() =>
+    KIND_WORDS[Math.floor(Math.random() * KIND_WORDS.length)]
+  );
   const hasPlayedSoundRef = useRef(false);
 
   useEffect(() => {
     if (isOpen) {
+      setEncouragement(KIND_WORDS[Math.floor(Math.random() * KIND_WORDS.length)]);
       if (!hasPlayedSoundRef.current) {
-        sound.playPowerup?.();
+        if (isIntermission) {
+          sound.playChapterVictory?.() || sound.playPowerup?.();
+        } else {
+          sound.playPowerup?.();
+        }
         hasPlayedSoundRef.current = true;
       }
 
@@ -101,7 +105,19 @@ export default function GameVictoryOverlay({
         pointerEvents: 'auto'
       }}
     >
-      {/* 1. Pluie de confettis plein écran (Visible dès t=0s) */}
+      {/* 1. Fond sombre obscurcissant progressif (transition fluide de 0 à 0.7 d'opacité en 4 secondes) */}
+      <div
+        className="game-victory-backdrop-dimmer"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'radial-gradient(ellipse at center, #0a1128 0%, #030712 100%)',
+          pointerEvents: 'none',
+          zIndex: 0
+        }}
+      />
+
+      {/* 2. Pluie de confettis plein écran (Visible dès t=0s) */}
       <div
         style={{
           position: 'absolute',
@@ -130,7 +146,7 @@ export default function GameVictoryOverlay({
         ))}
       </div>
 
-      {/* 2. Carte de Victoire Néo-Arcade (Fades in après 1.5s via delayFadeIn) */}
+      {/* 3. Carte de Victoire Néo-Arcade (Fades in après 1.5s via delayFadeIn) */}
       <div
         className="game-victory-modal-card"
         style={{
@@ -253,18 +269,47 @@ export default function GameVictoryOverlay({
           </div>
         )}
 
-        {/* 3. Section Entracte ou Validation d'Entracte */}
+        {/* Mot doux d'encouragement pour entracte (transféré du 2nd écran) */}
+        {isIntermission && (
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '380px',
+              margin: '6px 0 14px 0',
+              padding: '12px 16px',
+              borderRadius: '16px',
+              background: 'rgba(15, 23, 42, 0.8)',
+              border: '2px solid #38bdf8',
+              color: '#f8fafc',
+              fontSize: '14px',
+              lineHeight: '1.45',
+              fontWeight: '700',
+              textAlign: 'center',
+              boxShadow: '0 4px 18px rgba(0, 0, 0, 0.35)',
+              boxSizing: 'border-box',
+              zIndex: 10
+            }}
+          >
+            🌸 {encouragement}
+          </div>
+        )}
+
+        {/* 4. Actions Entracte ou Mode Normal */}
         {isIntermission ? (
-          <div style={{ width: '100%', maxWidth: '380px', margin: '10px 0 16px 0', zIndex: 10 }}>
+          <div style={{ width: '100%', maxWidth: '380px', margin: '4px 0 6px 0', zIndex: 10 }}>
+            {/* Bouton principal : Terminer l'entracte et reprendre le jeu principal */}
             <button
               type="button"
-              onClick={() => onIntermissionComplete && onIntermissionComplete(true)}
+              onClick={() => {
+                sound.playClick();
+                if (onIntermissionComplete) onIntermissionComplete(true);
+              }}
               className="retro-btn pulse-glow"
               style={{
                 width: '100%',
                 padding: '14px 20px',
                 borderRadius: '14px',
-                fontSize: '15.5px',
+                fontSize: '16px',
                 fontWeight: '900',
                 background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                 border: '2px solid #34d399',
@@ -274,85 +319,179 @@ export default function GameVictoryOverlay({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '8px'
+                gap: '8px',
+                marginBottom: '10px'
               }}
             >
               🏁 Terminer l'Entracte
             </button>
+
+            {/* Actions secondaires : Rejouer & Autre entracte */}
+            <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  if (onRestart) onRestart();
+                  else if (onContinue) onContinue();
+                }}
+                className="retro-btn"
+                style={{
+                  flex: 1,
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  color: '#e0f2fe',
+                  fontWeight: '700',
+                  fontSize: '13.5px',
+                  padding: '11px 8px',
+                  borderRadius: '12px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                🔄 Rejouer
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  if (onIntermissionRequest) onIntermissionRequest();
+                }}
+                className="retro-btn"
+                style={{
+                  flex: 1,
+                  background: 'rgba(245, 158, 11, 0.15)',
+                  border: '1px solid #f59e0b',
+                  color: '#fbbf24',
+                  fontWeight: '700',
+                  fontSize: '13.5px',
+                  padding: '11px 8px',
+                  borderRadius: '12px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                🎲 Autre entracte
+              </button>
+            </div>
+
+            {/* Quitter vers le Hub */}
+            {onBack && (
+              <div style={{ marginTop: '12px', textAlign: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    onBack();
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#94a3b8',
+                    fontSize: '12.5px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    padding: '4px 8px',
+                    opacity: 0.85
+                  }}
+                >
+                  ← Retour au Hub
+                </button>
+              </div>
+            )}
           </div>
         ) : (
-          <div style={{ width: '100%', maxWidth: '380px', zIndex: 10 }}>
-            <IntermissionProposal
-              onIntermissionRequest={onIntermissionRequest}
-              upcomingIntermission={upcomingIntermission}
-              onSelectUpcomingIntermission={onSelectUpcomingIntermission}
-              onShuffleUpcomingIntermission={onShuffleUpcomingIntermission}
-              intermissionConfig={intermissionConfig}
-              intermissionGames={intermissionGames}
-              excludeGameKey={gameKey}
-              onContinue={onContinue || onRestart}
-              continueText={continueText}
-              showDirectContinue={true}
-              customStyle={{ marginBottom: '16px' }}
-            />
-          </div>
-        )}
+          <>
+            <div style={{ width: '100%', maxWidth: '380px', zIndex: 10 }}>
+              <IntermissionProposal
+                onIntermissionRequest={onIntermissionRequest}
+                upcomingIntermission={upcomingIntermission}
+                onSelectUpcomingIntermission={onSelectUpcomingIntermission}
+                onShuffleUpcomingIntermission={onShuffleUpcomingIntermission}
+                intermissionConfig={intermissionConfig}
+                intermissionGames={intermissionGames}
+                excludeGameKey={gameKey}
+                onContinue={onContinue || onRestart}
+                continueText={continueText}
+                showDirectContinue={true}
+                customStyle={{ marginBottom: '16px' }}
+              />
+            </div>
 
-        {/* 4. Actions secondaires : Rejouer & Retour au Hub */}
-        <div
-          style={{
-            display: 'flex',
-            gap: '10px',
-            width: '100%',
-            maxWidth: '380px',
-            zIndex: 10,
-            marginTop: '2px'
-          }}
-        >
-          <button
-            type="button"
-            onClick={onRestart || onContinue}
-            className="retro-btn"
-            style={{
-              flex: 1,
-              background: 'rgba(255, 255, 255, 0.08)',
-              borderColor: 'rgba(255, 255, 255, 0.15)',
-              color: '#e0f2fe',
-              fontWeight: '700',
-              fontSize: '13px',
-              padding: '10px 0',
-              borderRadius: '12px',
-              cursor: 'pointer',
-              transition: 'background 0.2s, transform 0.1s'
-            }}
-          >
-            {restartText}
-          </button>
-          {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              className="retro-btn"
+            {/* 5. Actions secondaires en mode normal : Rejouer & Retour au Hub */}
+            <div
               style={{
-                flex: 1,
-                background: 'rgba(255, 255, 255, 0.08)',
-                borderColor: 'rgba(255, 255, 255, 0.15)',
-                color: '#e0f2fe',
-                fontWeight: '700',
-                fontSize: '13px',
-                padding: '10px 0',
-                borderRadius: '12px',
-                cursor: 'pointer',
-                transition: 'background 0.2s, transform 0.1s'
+                display: 'flex',
+                gap: '10px',
+                width: '100%',
+                maxWidth: '380px',
+                zIndex: 10,
+                marginTop: '2px'
               }}
             >
-              {backText}
-            </button>
-          )}
-        </div>
+              <button
+                type="button"
+                onClick={onRestart || onContinue}
+                className="retro-btn"
+                style={{
+                  flex: 1,
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  borderColor: 'rgba(255, 255, 255, 0.15)',
+                  color: '#e0f2fe',
+                  fontWeight: '700',
+                  fontSize: '13px',
+                  padding: '10px 0',
+                  borderRadius: '12px',
+                  cursor: 'pointer',
+                  transition: 'background 0.2s, transform 0.1s'
+                }}
+              >
+                {restartText}
+              </button>
+              {onBack && (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="retro-btn"
+                  style={{
+                    flex: 1,
+                    background: 'rgba(255, 255, 255, 0.08)',
+                    borderColor: 'rgba(255, 255, 255, 0.15)',
+                    color: '#e0f2fe',
+                    fontWeight: '700',
+                    fontSize: '13px',
+                    padding: '10px 0',
+                    borderRadius: '12px',
+                    cursor: 'pointer',
+                    transition: 'background 0.2s, transform 0.1s'
+                  }}
+                >
+                  {backText}
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       <style dangerouslySetInnerHTML={{ __html: `
+        .game-victory-backdrop-dimmer {
+          animation: backdropSlowFade 4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes backdropSlowFade {
+          0% { opacity: 0; }
+          100% { opacity: 0.7; }
+        }
         @keyframes delayFadeIn {
           0% { opacity: 0; transform: scale(0.95); }
           75% { opacity: 0; transform: scale(0.95); }

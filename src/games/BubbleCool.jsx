@@ -1996,7 +1996,9 @@ export default function BubbleCool({
             onBack={() => {
               setShowChapterVictoryModal(false);
               setVictory(false);
-              if (gameMode === 'chapter') {
+              if (isIntermission && onBack) {
+                onBack();
+              } else if (gameMode === 'chapter') {
                 setShowChapterSelect(true);
               } else if (onBack) {
                 onBack();

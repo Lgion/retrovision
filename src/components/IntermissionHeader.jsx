@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
 import { sound } from '../utils/sound';
 
 export default function IntermissionHeader({
@@ -9,31 +9,9 @@ export default function IntermissionHeader({
   replaySame = false,
   onToggleReplaySame,
   extraControls,
-  progress = null, // ratio 0.0 to 1.0 (e.g. 0.85 = 85% complete)
-  showCTA = false   // explicit force show CTA boolean
+  progress = null,
+  showCTA = false
 }) {
-  const [reached80, setReached80] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(false);
-  const soundPlayedRef = useRef(false);
-
-  const isCurrent80 = (progress !== null && progress >= 0.8) || showCTA === true || !!replaySame;
-
-  useEffect(() => {
-    setIsDismissed(false);
-  }, [instructionText]);
-
-  useEffect(() => {
-    if (isCurrent80 && !reached80) {
-      setReached80(true);
-      if (!soundPlayedRef.current) {
-        soundPlayedRef.current = true;
-        sound.playPowerup?.();
-      }
-    }
-  }, [isCurrent80, reached80]);
-
-  const isCtaVisible = reached80 || isCurrent80;
-
   return (
     <>
       <style>{`
@@ -142,83 +120,6 @@ export default function IntermissionHeader({
         }
 
 
-
-        .entract-footer-bar {
-          position: fixed;
-          bottom: 12px;
-          right: 14px;
-          z-index: 9999;
-          display: inline-flex;
-          align-items: center;
-          gap: 10px;
-          padding: 6px 10px 6px 14px;
-          border-radius: 20px;
-          background: rgba(15, 23, 42, 0.94);
-          border: 1px solid rgba(245, 158, 11, 0.55);
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55), 0 0 15px rgba(245, 158, 11, 0.2);
-          backdrop-filter: blur(12px);
-          pointer-events: auto;
-          animation: entractFooterSlideIn 0.25s ease-out;
-          max-width: calc(100vw - 28px);
-          box-sizing: border-box;
-        }
-
-        @keyframes entractFooterSlideIn {
-          from { opacity: 0; transform: translateY(8px) scale(0.96); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        .entract-footer-close-btn {
-          background: rgba(255, 255, 255, 0.1);
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          color: #94a3b8;
-          font-size: 11px;
-          width: 22px;
-          height: 22px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          padding: 0;
-          margin-left: 2px;
-          transition: all 0.15s ease;
-          line-height: 1;
-        }
-
-        .entract-footer-close-btn:hover {
-          background: rgba(239, 68, 68, 0.4);
-          border-color: #ef4444;
-          color: #ffffff;
-        }
-
-        .entract-footer-minimized-btn {
-          position: fixed;
-          bottom: 12px;
-          right: 14px;
-          z-index: 9999;
-          height: 28px;
-          padding: 0 10px;
-          border-radius: 14px;
-          background: rgba(15, 23, 42, 0.9);
-          border: 1px solid rgba(245, 158, 11, 0.5);
-          color: #fde68a;
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-          display: flex;
-          align-items: center;
-          gap: 5px;
-          cursor: pointer;
-          font-size: 12px;
-          font-weight: 800;
-          backdrop-filter: blur(8px);
-          transition: all 0.2s ease;
-        }
-
-        .entract-footer-minimized-btn:hover {
-          transform: scale(1.05);
-          background: rgba(30, 41, 59, 0.95);
-          border-color: #f59e0b;
-        }
       `}</style>
 
       {/* --- STANDARDIZED COMPACT HEADER (2 ROWS, IDENTICAL ACROSS ALL 12 GAMES) --- */}
@@ -273,71 +174,6 @@ export default function IntermissionHeader({
           {extraControls}
         </div>
       </div>
-
-      {/* --- FOOTER OPTIONS (SPRINT FINAL 80% & REJOUER CETTE ENTRACTE) --- */}
-      {isCtaVisible && !isDismissed && (
-        <div className="entract-footer-bar">
-          <span style={{ fontSize: '0.78rem', fontWeight: '800', color: '#FDE68A', display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <span>⚡</span> SPRINT FINAL (80%+)
-          </span>
-
-          {onToggleReplaySame && (
-            <button
-              onClick={() => {
-                sound.playClick();
-                onToggleReplaySame(!replaySame);
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                background: replaySame ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255, 255, 255, 0.08)',
-                border: replaySame ? '1px solid #10b981' : '1px solid rgba(255, 255, 255, 0.18)',
-                borderRadius: '12px',
-                padding: '3px 9px',
-                fontSize: '0.75rem',
-                fontWeight: '700',
-                color: replaySame ? '#34d399' : '#e2e8f0',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-                userSelect: 'none',
-                whiteSpace: 'nowrap'
-              }}
-              title="Activer pour relancer automatiquement ce jeu d'entracte une fois terminé"
-            >
-              <span>{replaySame ? '🔄' : '🔁'}</span>
-              <span>{replaySame ? 'Rejouer activé' : 'Rejouer cette entracte ?'}</span>
-            </button>
-          )}
-
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              sound.playClick();
-              setIsDismissed(true);
-            }}
-            className="entract-footer-close-btn"
-            title="Fermer ce bloc"
-            aria-label="Fermer"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      {isCtaVisible && isDismissed && (
-        <button
-          onClick={() => {
-            sound.playClick();
-            setIsDismissed(false);
-          }}
-          className="entract-footer-minimized-btn"
-          title="Rouvrir les options d'entracte (80% / Rejouer)"
-        >
-          <span>⚡</span>
-          <span>{replaySame ? 'Rejouer (ON)' : '80%+'}</span>
-        </button>
-      )}
     </>
   );
 }

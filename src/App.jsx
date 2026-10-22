@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Dashboard from './components/Dashboard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import IntermissionSettingsModal from './components/IntermissionSettingsModal';
-import IntermissionVictory from './components/IntermissionVictory';
 import {
   GAMES_CONFIG,
   INTERMISSION_GAME_KEYS,
@@ -47,7 +46,6 @@ function App() {
       return false;
     }
   });
-  const [intermissionResult, setIntermissionResult] = useState('success'); // 'success' | 'passed'
   const [sessionIntermissionDifficulty, setSessionIntermissionDifficulty] = useState('facile');
   const [replaySameIntermission, setReplaySameIntermission] = useState(false);
 
@@ -177,8 +175,12 @@ function App() {
         return;
       }
 
-      setIntermissionResult(isSuccess === false ? 'passed' : 'success');
-      setView('intermission-victory');
+      // Retour direct au jeu principal (suppression de l'écran intermédiaire)
+      setView(returnView || 'dashboard');
+      setIsIntermissionMode(false);
+      setReturnView(null);
+      setIntermissionRound(1);
+      setIntermissionTotalRounds(1);
       setSkipNextIntro(true);
     },
     [intermissionRound, intermissionTotalRounds, pickRandomIntermissionGame, returnView, view, intermissionConfig]
@@ -237,7 +239,7 @@ function App() {
   // Suivi du temps passé sur chaque jeu
   useEffect(() => {
     const currentView = view;
-    if (currentView !== 'dashboard' && currentView !== 'intermission-victory') {
+    if (currentView !== 'dashboard') {
       gameStartRef.current = Date.now();
       recordPlay(currentView);
     }
@@ -245,7 +247,6 @@ function App() {
     return () => {
       if (
         currentView !== 'dashboard' &&
-        currentView !== 'intermission-victory' &&
         gameStartRef.current > 0
       ) {
         const duration = Date.now() - gameStartRef.current;
@@ -343,32 +344,6 @@ function App() {
   };
 
   const renderContent = () => {
-    if (view === 'intermission-victory') {
-      return (
-        <IntermissionVictory
-          isPassed={intermissionResult === 'passed'}
-          returnGameName={getGameName(returnView)}
-          totalRounds={intermissionTotalRounds}
-          onReturnToMain={() => {
-            setView(returnView || 'dashboard');
-            setIsIntermissionMode(false);
-            setReturnView(null);
-            setIntermissionRound(1);
-            setIntermissionTotalRounds(1);
-          }}
-          onReplayCurrent={() => {
-            setView(lastIntermissionGame || 'morpion');
-            setIsIntermissionMode(true);
-            setIntermissionRound(1);
-          }}
-          onNextIntermission={() => {
-            setIntermissionRound(1);
-            handleIntermissionRequest(returnView || 'mahjong');
-          }}
-        />
-      );
-    }
-
     if (view in GAMES_CONFIG) {
       return renderGame(view);
     }

@@ -1411,7 +1411,7 @@ export default function BlockFantasy({
               restartText="🔄 Rejouer"
               onContinue={() => { setLevelVictory(false); initGame(); }}
               continueText={currentLevelIndex < ADVENTURE_LEVELS.length ? 'Chapitre Suivant ➔' : 'Rejouer'}
-              onBack={onBack || (() => { setLevelVictory(false); setShowLevelSelect(true); })}
+              onBack={isIntermission ? onBack : (onBack || (() => { setLevelVictory(false); setShowLevelSelect(true); }))}
               backText="Carte 🗺️"
               isIntermission={isIntermission}
               onIntermissionComplete={onIntermissionComplete}
