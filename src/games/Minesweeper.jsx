@@ -13,10 +13,11 @@ import { useConfirm } from '../components/ConfirmContext';
 
 const getDifficultySettings = (diffId) => {
   switch (diffId) {
-    case 'facile': return { size: 9, mines: 10 };
-    case 'moyen': return { size: 12, mines: 25 };
-    case 'difficile': return { size: 16, mines: 40 };
-    default: return { size: 12, mines: 25 };
+    case 'facile': return { size: 6, mines: 5 };
+    case 'moyen': return { size: 9, mines: 10 };
+    case 'difficile': return { size: 12, mines: 24 };
+    case 'tres_difficile': return { size: 15, mines: 40 };
+    default: return { size: 9, mines: 10 };
   }
 };
 
@@ -421,7 +422,7 @@ export default function Minesweeper({
           onLaunchIntermission={onLaunchIntermission || onIntermissionRequest}
           onChangeTheme={handleChangeTheme}
           onBack={handleBackWithConfirm}
-          onRestart={gameState === 'playing' ? () => { const s = getDifficultySettings(customizations.difficulty); startGame(s.size, s.mines); } : undefined}
+          onRestart={gameState === 'playing' ? () => startGame(boardSize, numMines) : undefined}
           onShop={() => setShowCollection(true)}
           showBgmToggle={false} // BGM handled elsewhere
           centerContent={
@@ -460,22 +461,54 @@ export default function Minesweeper({
           <div style={{fontSize: '5rem', marginBottom: '20px', filter: 'drop-shadow(0 0 10px rgba(239, 68, 68, 0.5))'}}>💣</div>
           <h2 style={{color: '#fff', marginBottom: '30px', textAlign: 'center'}}>Nettoyez le champ de mines !</h2>
           
-          <button 
-            onClick={() => startGame(9, 10)} 
-            className="retro-btn pulse-glow"
-            style={{padding: '15px 40px', fontSize: '20px', borderColor: '#39FF14', color: '#39FF14', marginBottom: '15px', width: '250px'}}
-          >
-            Facile (9x9)
-          </button>
-          <button 
-            onClick={() => startGame(12, 20)} 
-            className="retro-btn"
-            style={{padding: '15px 40px', fontSize: '20px', borderColor: '#F59E0B', color: '#F59E0B', width: '250px'}}
-          >
-            Moyen (12x12)
-          </button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', maxWidth: '300px' }}>
+            <button 
+              onClick={() => {
+                setCustomizations(prev => ({ ...prev, difficulty: 'facile' }));
+                updateGameConfig('mines', 'customizations', { ...customizations, difficulty: 'facile' });
+                startGame(6, 5);
+              }} 
+              className="retro-btn pulse-glow"
+              style={{padding: '12px 20px', fontSize: '17px', borderColor: '#10b981', color: '#10b981', width: '100%'}}
+            >
+              🟢 Facile (6x6 - 5 Mines)
+            </button>
+            <button 
+              onClick={() => {
+                setCustomizations(prev => ({ ...prev, difficulty: 'moyen' }));
+                updateGameConfig('mines', 'customizations', { ...customizations, difficulty: 'moyen' });
+                startGame(9, 10);
+              }} 
+              className="retro-btn"
+              style={{padding: '12px 20px', fontSize: '17px', borderColor: '#38bdf8', color: '#38bdf8', width: '100%'}}
+            >
+              🟡 Moyen (9x9 - 10 Mines)
+            </button>
+            <button 
+              onClick={() => {
+                setCustomizations(prev => ({ ...prev, difficulty: 'difficile' }));
+                updateGameConfig('mines', 'customizations', { ...customizations, difficulty: 'difficile' });
+                startGame(12, 24);
+              }} 
+              className="retro-btn"
+              style={{padding: '12px 20px', fontSize: '17px', borderColor: '#f59e0b', color: '#f59e0b', width: '100%'}}
+            >
+              🟠 Difficile (12x12 - 24 Mines)
+            </button>
+            <button 
+              onClick={() => {
+                setCustomizations(prev => ({ ...prev, difficulty: 'tres_difficile' }));
+                updateGameConfig('mines', 'customizations', { ...customizations, difficulty: 'tres_difficile' });
+                startGame(15, 40);
+              }} 
+              className="retro-btn"
+              style={{padding: '12px 20px', fontSize: '17px', borderColor: '#ef4444', color: '#ef4444', width: '100%'}}
+            >
+              🔴 Très Difficile (15x15 - 40 Mines)
+            </button>
+          </div>
           
-          <div style={{marginTop: '30px', color: '#cbd5e1', textAlign: 'center', fontSize: '14px', maxWidth: '300px'}}>
+          <div style={{marginTop: '25px', color: '#cbd5e1', textAlign: 'center', fontSize: '13.5px', maxWidth: '320px'}}>
             <strong>Contrôles :</strong> Touchez une case pour creuser. Utilisez le bouton "Mode Drapeau" pour marquer les mines sans risque de les faire exploser.
           </div>
         </div>
@@ -517,7 +550,7 @@ export default function Minesweeper({
             </div>
           )}
 
-          <div style={{...boardWrapperStyle, padding: boardSize === 9 ? '15px' : '10px'}}>
+          <div style={{...boardWrapperStyle, padding: boardSize <= 6 ? '16px' : boardSize <= 9 ? '12px' : '6px'}}>
             <div style={{
               display: 'grid',
               gridTemplateColumns: `repeat(${boardSize}, 1fr)`,
@@ -537,12 +570,12 @@ export default function Minesweeper({
                     aspectRatio: '1/1',
                     backgroundColor: cell.isRevealed ? theme.cellRevealed : theme.cellHidden,
                     borderStyle: 'solid',
-                    borderWidth: cell.isRevealed ? '1px' : '3px',
+                    borderWidth: cell.isRevealed ? '1px' : boardSize >= 15 ? '1.5px' : boardSize >= 12 ? '2px' : '3px',
                     borderColor: cell.isRevealed 
                       ? '#1e293b' 
                       : theme.border,
                     display: 'flex', justifyContent: 'center', alignItems: 'center',
-                    fontSize: boardSize === 9 ? '20px' : '14px',
+                    fontSize: boardSize <= 6 ? '22px' : boardSize <= 9 ? '18px' : boardSize <= 12 ? '14px' : '11px',
                     fontWeight: 'bold', cursor: 'pointer',
                     color: getNumberColor(cell.neighborMines),
                     userSelect: 'none'

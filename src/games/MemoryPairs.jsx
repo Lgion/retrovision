@@ -161,8 +161,8 @@ function CardBackPattern({ theme, isLeftField }) {
         <svg width="100%" height="100%" viewBox="0 0 48 60" style={{ position: 'absolute', inset: 0, opacity: 0.25 }}>
           <path d="M0,10 Q24,15 48,10 M0,25 Q24,30 48,25 M0,40 Q24,45 48,40 M0,55 Q24,60 48,55" stroke="#fef3c7" strokeWidth="1.2" fill="none" />
         </svg>
-        <div style={{ width: '28px', height: '28px', borderRadius: '50%', border: '1.5px solid #d97706', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.2)' }}>
-          <span style={{ fontSize: '13px', color: '#fde68a' }}>🪵</span>
+        <div style={{ width: '40px', height: '40px', borderRadius: '10px', border: '1.5px solid #d97706', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.3)', boxShadow: '0 2px 6px rgba(0,0,0,0.35)' }}>
+          <span style={{ fontSize: '18px', color: '#fde68a' }}>🪵</span>
         </div>
       </div>
     );
@@ -171,8 +171,8 @@ function CardBackPattern({ theme, isLeftField }) {
   if (theme.patternType === 'watercolor') {
     return (
       <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ width: '32px', height: '32px', borderRadius: '50%', border: '2px dashed rgba(255,255,255,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <span style={{ fontSize: '14px' }}>🎨</span>
+        <div style={{ width: '40px', height: '40px', borderRadius: '10px', border: '2px dashed rgba(255,255,255,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.2)', boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}>
+          <span style={{ fontSize: '20px' }}>🎨</span>
         </div>
       </div>
     );
@@ -181,8 +181,8 @@ function CardBackPattern({ theme, isLeftField }) {
   if (theme.patternType === 'herbarium') {
     return (
       <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ width: '30px', height: '30px', borderRadius: '8px', border: '1.5px solid #ca8a04', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.15)' }}>
-          <SymbolIcon name="leaf" size={18} color="#a3e635" />
+        <div style={{ width: '40px', height: '40px', borderRadius: '10px', border: '1.5px solid #ca8a04', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.25)', boxShadow: '0 2px 6px rgba(0,0,0,0.3)' }}>
+          <SymbolIcon name="leaf" size={24} color="#a3e635" />
         </div>
       </div>
     );
@@ -191,7 +191,9 @@ function CardBackPattern({ theme, isLeftField }) {
   if (theme.patternType === 'minimal') {
     return (
       <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ width: '22px', height: '22px', border: '1.5px solid #64748b', transform: 'rotate(45deg)' }} />
+        <div style={{ width: '40px', height: '40px', borderRadius: '8px', border: '2px solid #64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.08)' }}>
+          <div style={{ width: '16px', height: '16px', border: '1.5px solid #94a3b8', transform: 'rotate(45deg)' }} />
+        </div>
       </div>
     );
   }
@@ -210,8 +212,8 @@ function CardBackPattern({ theme, isLeftField }) {
         <rect width="100%" height="100%" fill="url(#seigaiha-pattern)" />
       </svg>
       <div style={{ position: 'absolute', inset: '4px', border: '1px solid rgba(212, 175, 55, 0.7)', borderRadius: '8px', pointerEvents: 'none' }} />
-      <div style={{ width: '26px', height: '26px', borderRadius: '50%', border: '1.5px solid #d4af37', background: 'rgba(15, 23, 42, 0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
-        <SymbolIcon name="sakura" size={15} color="#d4af37" />
+      <div style={{ width: '40px', height: '40px', borderRadius: '10px', border: '1.5px solid #d4af37', background: 'rgba(15, 23, 42, 0.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2, boxShadow: '0 2px 8px rgba(0,0,0,0.45)' }}>
+        <SymbolIcon name="sakura" size={22} color="#d4af37" />
       </div>
     </div>
   );
@@ -602,191 +604,158 @@ export default function MemoryPairs({
         />
       )}
 
-      {/* Barre de contrôles et statistiques */}
+      {/* Barre de contrôles et statistiques (Format compact <= 100px de hauteur) */}
       <div
         style={{
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
+          flexDirection: 'column',
+          justifyContent: 'center',
           width: '100%',
-          maxWidth: pairsCount > 6 ? '620px' : '540px',
-          flexWrap: 'wrap',
-          gap: '10px',
-          margin: '12px 0 16px 0',
-          padding: '10px 16px',
+          maxWidth: pairsCount > 6 ? '640px' : '540px',
+          maxHeight: '96px',
+          gap: '6px',
+          margin: '6px 0 10px 0',
+          padding: '8px 12px',
           background: activeBg?.barBg || themeObj.barBg,
-          borderRadius: '14px',
+          borderRadius: '12px',
           border: `1.5px solid ${activeBg?.barBorder || themeObj.barBorder}`,
-          boxShadow: '0 4px 14px rgba(0,0,0,0.06)'
+          boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+          boxSizing: 'border-box'
         }}
       >
-        {/* Sélecteur de paires (hors entracte) ou Badge de manche (entracte) */}
-        {!isIntermission ? (
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-            {PAIRS_OPTIONS.map((count) => {
-              const isActive = pairsCount === count;
-              return (
-                <button
-                  key={count}
-                  type="button"
-                  onClick={() => handleSelectPairsCount(count)}
-                  style={{
-                    padding: '6px 12px',
-                    fontSize: '12px',
-                    minHeight: '38px',
-                    borderRadius: '8px',
-                    fontWeight: '700',
-                    cursor: 'pointer',
-                    background: isActive ? '#0284c7' : 'rgba(255,255,255,0.3)',
-                    border: isActive ? '2px solid #0284c7' : '1px solid rgba(0,0,0,0.15)',
-                    color: isActive ? '#ffffff' : activeBg?.textColor || themeObj.textColor,
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  {count} Paires
-                </button>
-              );
-            })}
+        {/* Ligne 1 : Sélecteur de paires & boutons d'options */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', width: '100%', flexWrap: 'nowrap', overflowX: 'auto' }}>
+          {!isIntermission ? (
+            <div style={{ display: 'flex', gap: '4px', alignItems: 'center', flexShrink: 0 }}>
+              {PAIRS_OPTIONS.map((count) => {
+                const isActive = pairsCount === count;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => handleSelectPairsCount(count)}
+                    style={{
+                      padding: '4px 8px',
+                      fontSize: '11px',
+                      minHeight: '28px',
+                      borderRadius: '6px',
+                      fontWeight: '800',
+                      cursor: 'pointer',
+                      background: isActive ? '#0284c7' : 'rgba(255,255,255,0.3)',
+                      border: isActive ? '1.5px solid #0284c7' : '1px solid rgba(0,0,0,0.12)',
+                      color: isActive ? '#ffffff' : activeBg?.textColor || themeObj.textColor,
+                      transition: 'all 0.15s ease',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {count}P
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <span
+              style={{
+                fontSize: '11.5px',
+                fontWeight: '800',
+                letterSpacing: '0.04em',
+                color: '#0284c7',
+                background: 'rgba(2, 132, 199, 0.12)',
+                padding: '4px 8px',
+                borderRadius: '6px',
+                border: '1px solid rgba(2, 132, 199, 0.3)',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              Manche {intermissionRound}/{targetIntermissionRounds} ({pairsCount}P)
+            </span>
+          )}
+
+          <div style={{ display: 'flex', gap: '4px', alignItems: 'center', flexShrink: 0 }}>
             <button
               type="button"
               onClick={handleToggleCardStyle}
               title="Changer le style visuel : Plein Cadre ou Symbole Centré"
               style={{
-                padding: '6px 12px',
-                fontSize: '12px',
-                minHeight: '38px',
-                borderRadius: '8px',
+                padding: '4px 8px',
+                fontSize: '11px',
+                minHeight: '28px',
+                borderRadius: '6px',
                 fontWeight: '700',
                 cursor: 'pointer',
                 background: 'rgba(255,255,255,0.25)',
-                border: '1px solid rgba(0,0,0,0.15)',
+                border: '1px solid rgba(0,0,0,0.12)',
                 color: activeBg?.textColor || themeObj.textColor,
-                transition: 'all 0.15s ease'
+                whiteSpace: 'nowrap'
               }}
             >
-              {cardStyle === 'full' ? '🖼️ Plein Cadre' : '🎴 Symbole Centré'}
+              {cardStyle === 'full' ? '🖼️ Plein' : '🎴 Symbole'}
             </button>
             <button
               type="button"
               onClick={handleCycleLayout}
-              title="Changer la forme géométrique du plateau (5 formes : Rectangle, Losange, Triangle, Cercle, Abstraite)"
+              title="Changer la forme géométrique du plateau"
               style={{
-                padding: '6px 12px',
-                fontSize: '12px',
-                minHeight: '38px',
-                borderRadius: '8px',
+                padding: '4px 8px',
+                fontSize: '11px',
+                minHeight: '28px',
+                borderRadius: '6px',
                 fontWeight: '700',
                 cursor: 'pointer',
                 background: 'rgba(255,255,255,0.25)',
-                border: '1px solid rgba(0,0,0,0.15)',
+                border: '1px solid rgba(0,0,0,0.12)',
                 color: activeBg?.textColor || themeObj.textColor,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px'
+                gap: '3px',
+                whiteSpace: 'nowrap'
               }}
             >
               <span>{layoutStyle === 'random' ? '🎲' : LAYOUT_SHAPES[activeShapeKey]?.icon || '📐'}</span>
-              <span>{layoutStyle === 'random' ? `Aléatoire (${LAYOUT_SHAPES[activeShapeKey]?.badge || ''})` : LAYOUT_SHAPES[activeShapeKey]?.name || 'Forme'}</span>
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span
-              style={{
-                fontSize: '13px',
-                fontWeight: '800',
-                letterSpacing: '0.04em',
-                color: '#0284c7',
-                background: 'rgba(2, 132, 199, 0.12)',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                border: '1px solid rgba(2, 132, 199, 0.3)'
-              }}
-            >
-              Manche {intermissionRound} / {targetIntermissionRounds} ({pairsCount} paires)
-            </span>
-            <button
-              type="button"
-              onClick={handleToggleCardStyle}
-              title="Alterner style visuel des cartes"
-              style={{
-                padding: '6px 10px',
-                fontSize: '12px',
-                minHeight: '34px',
-                borderRadius: '8px',
-                fontWeight: '700',
-                cursor: 'pointer',
-                background: 'rgba(255,255,255,0.2)',
-                border: '1px solid rgba(0,0,0,0.15)',
-                color: activeBg?.textColor || themeObj.textColor
-              }}
-            >
-              {cardStyle === 'full' ? '🖼️' : '🎴'}
+              <span>{LAYOUT_SHAPES[activeShapeKey]?.badge || LAYOUT_SHAPES[activeShapeKey]?.name || 'Forme'}</span>
             </button>
             <button
               type="button"
-              onClick={handleCycleLayout}
-              title="Changer la forme géométrique"
+              onClick={handleUseHint}
+              disabled={isLocked || isGameWon}
+              title="Révéler brièvement une paire"
+              aria-label="Révéler un indice zen"
               style={{
-                padding: '6px 10px',
-                fontSize: '12px',
-                minHeight: '34px',
-                borderRadius: '8px',
+                minHeight: '28px',
+                padding: '4px 8px',
+                borderRadius: '6px',
+                fontSize: '11px',
                 fontWeight: '700',
-                cursor: 'pointer',
-                background: 'rgba(255,255,255,0.2)',
-                border: '1px solid rgba(0,0,0,0.15)',
-                color: activeBg?.textColor || themeObj.textColor,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
+                background: '#fffbeb',
+                border: '1px solid #ca8a04',
+                color: '#b45309',
+                cursor: isLocked || isGameWon ? 'not-allowed' : 'pointer',
+                opacity: isLocked || isGameWon ? 0.4 : 1,
+                whiteSpace: 'nowrap'
               }}
             >
-              <span>{layoutStyle === 'random' ? '🎲' : LAYOUT_SHAPES[activeShapeKey]?.icon || '📐'}</span>
+              💡 Indice
             </button>
           </div>
-        )}
+        </div>
 
-        {/* Compteurs : Paires, Coups, Temps */}
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', fontSize: '13px', fontWeight: '600' }}>
+        {/* Ligne 2 : Statistiques épurées */}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', alignItems: 'center', fontSize: '12px', fontWeight: '600' }}>
           <div>
-            <span style={{ opacity: 0.7, marginRight: '4px' }}>Paires :</span>
+            <span style={{ opacity: 0.7, marginRight: '3px' }}>Paires :</span>
             <span style={{ color: '#0284c7', fontWeight: '800' }}>
               {matchedPairIds.size} / {pairsCount}
             </span>
           </div>
           <div>
-            <span style={{ opacity: 0.7, marginRight: '4px' }}>Coups :</span>
+            <span style={{ opacity: 0.7, marginRight: '3px' }}>Coups :</span>
             <span style={{ color: '#d97706', fontWeight: '800' }}>{moves}</span>
           </div>
           <div>
-            <span style={{ opacity: 0.7, marginRight: '4px' }}>Temps :</span>
+            <span style={{ opacity: 0.7, marginRight: '3px' }}>Temps :</span>
             <span style={{ color: '#16a34a', fontWeight: '800' }}>{formatTime(elapsedTime)}</span>
           </div>
         </div>
-
-        {/* Bouton Indice Zen */}
-        <button
-          type="button"
-          onClick={handleUseHint}
-          disabled={isLocked || isGameWon}
-          title="Révéler brièvement une paire"
-          aria-label="Révéler un indice zen"
-          style={{
-            minHeight: '38px',
-            padding: '6px 12px',
-            borderRadius: '8px',
-            fontSize: '12px',
-            fontWeight: '700',
-            background: '#fffbeb',
-            border: '1.5px solid #ca8a04',
-            color: '#b45309',
-            cursor: isLocked || isGameWon ? 'not-allowed' : 'pointer',
-            opacity: isLocked || isGameWon ? 0.4 : 1
-          }}
-        >
-          💡 Indice Zen
-        </button>
       </div>
 
       {/* Plateau de cartes 3D sous les 5 formes géométriques (Rectangle, Losange, Triangle, Cercle, Forme Abstraite) */}
@@ -983,27 +952,32 @@ export default function MemoryPairs({
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
-                            justifyContent: 'center',
+                            justifyContent: 'space-between',
                             background: 'transparent',
-                            padding: '8px 4px',
-                            position: 'relative'
+                            padding: '4px 3px 3px 3px',
+                            position: 'relative',
+                            boxSizing: 'border-box'
                           }}
                         >
-                          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
+                          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 0 }}>
                             <CenteredCardIcon
                               name={cardInfo.id}
-                              size={(boardData?.maxCols || 4) > 4 ? 42 : 56}
                               color={cardInfo.color}
                             />
                           </div>
                           <span
                             style={{
-                              marginTop: '2px',
-                              fontSize: (boardData?.maxCols || 4) > 5 ? '10px' : '11px',
+                              fontSize: (boardData?.maxCols || 4) > 5 ? '9px' : '10.5px',
                               fontWeight: '800',
                               color: isMatched ? '#166534' : themeObj.textColor,
                               textTransform: 'uppercase',
-                              letterSpacing: '0.04em'
+                              letterSpacing: '0.04em',
+                              lineHeight: 1.1,
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              maxWidth: '96%',
+                              textAlign: 'center'
                             }}
                           >
                             {cardInfo.name}

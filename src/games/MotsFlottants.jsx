@@ -34,9 +34,148 @@ const VOCABULARY = [
   'TEMPS', 'TERRE', 'THE', 'TOILE', 'TRONC', 'UNI', 'VAGUE', 'VAL',
   'VASTE', 'VERT', 'VIE', 'VIGNE', 'VOIE', 'VOILE', 'VOL', 'VOLER',
   'VRAI', 'VUE', 'AIMER', 'DOUCE', 'AMIS', 'SOURIRE', 'RIANT', 'LUEUR',
-  'REVER', 'CHANTE', 'CALIN', 'BEAUTE', 'LOUER', 'VITAL', 'TISSU', 
+  'REVER', 'CHANTE', 'CALIN', 'BEAUTE', 'LOUER', 'VITAL', 'TISSU',
   'CANDEUR', 'ASTRE', 'PERLE', 'RUBIS', 'ONDEE', 'GIVRE', 'GLACE', 'FLAMME', 'FEU'
 ];
+const VOCABULARY_BY_CATEGORY = {
+  douceur: [
+    'PAIX', 'CALME', 'FLEUR', 'JOIE', 'DOUX', 'SEREIN', 'HARMONIE', 'AMOUR', 'ANGE',
+    'AURA', 'BEAUTE', 'CANDEUR', 'DOUCE', 'SOURIRE', 'CALIN', 'REPOS', 'TENDRE', 'REVE', 'POESIE'
+  ],
+  nature: [
+    'FLEUR', 'VENT', 'EAU', 'JARDIN', 'ARBRE', 'BOIS', 'BRISE', 'FORET', 'HERBE',
+    'LOTUS', 'MOUSSE', 'OCEAN', 'PLAGE', 'PLUIE', 'ROSEAU', 'SAPIN', 'TERRE', 'VAGUE', 'VAL', 'SOURCE'
+  ],
+  cosmos: [
+    'LUNE', 'SOLEIL', 'ETOILE', 'LUMIERE', 'AUBE', 'CIEL', 'NUAGE', 'AZUR', 'CLAIR',
+    'JOUR', 'MATIN', 'NUIT', 'RAYON', 'ASTRE', 'LUEUR', 'ECLAT', 'FLAMME', 'OR', 'OPALE'
+  ],
+  tous: VOCABULARY
+};
+
+const MOTS_THEMES = {
+  washi: {
+    id: 'washi',
+    name: 'Papier Washi',
+    pageBg: 'radial-gradient(ellipse at 50% 15%, #fdfbf7 0%, #f5efe6 50%, #e8decb 100%)',
+    containerBg: 'rgba(255, 253, 249, 0.94)',
+    containerBorder: 'rgba(217, 196, 169, 0.75)',
+    containerShadow: '0 16px 40px rgba(180, 150, 110, 0.18), inset 0 1px 0 rgba(255,255,255,0.9)',
+    accentColor: '#c2410c',
+    leftAnchor: '#c2410c',
+    instructionBg: 'linear-gradient(135deg, rgba(254, 243, 199, 0.9) 0%, rgba(253, 230, 138, 0.6) 100%)',
+    instructionBorder: '#f59e0b',
+    instructionColor: '#92400e',
+    cellBg: 'linear-gradient(180deg, #ffffff 0%, #faf6f0 100%)',
+    cellBorder: '#e2d7c5',
+    cellBorderBottom: '#bfae96',
+    cellColor: '#292524',
+    startCellBg: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)',
+    startCellBorder: '#c2410c',
+    startCellColor: '#ffffff',
+    startCellShadow: '0 0 18px rgba(234, 88, 12, 0.65), 0 4px 10px rgba(0,0,0,0.15)',
+    foundCellBg: 'linear-gradient(135deg, #86efac 0%, #22c55e 100%)',
+    foundCellBorder: '#16a34a',
+    foundCellColor: '#052e16',
+    foundCellShadow: '0 3px 12px rgba(34, 197, 94, 0.45)',
+    wordTagBg: 'linear-gradient(135deg, #ffffff 0%, #faf5ef 100%)',
+    wordTagBorder: '#d97706',
+    wordTagColor: '#78350f',
+    wordTagFoundBg: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
+    wordTagFoundColor: '#ffffff'
+  },
+  emerald: {
+    id: 'emerald',
+    name: 'Jardin d’Émeraude',
+    pageBg: 'radial-gradient(ellipse at 50% 15%, #f0fdf4 0%, #dcfce7 45%, #bbf7d0 100%)',
+    containerBg: 'rgba(255, 255, 255, 0.95)',
+    containerBorder: 'rgba(134, 239, 172, 0.8)',
+    containerShadow: '0 16px 40px rgba(16, 185, 129, 0.16), inset 0 1px 0 rgba(255,255,255,0.95)',
+    accentColor: '#059669',
+    leftAnchor: '#10b981',
+    instructionBg: 'linear-gradient(135deg, rgba(209, 250, 229, 0.95) 0%, rgba(167, 243, 208, 0.6) 100%)',
+    instructionBorder: '#10b981',
+    instructionColor: '#065f46',
+    cellBg: 'linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%)',
+    cellBorder: '#bbf7d0',
+    cellBorderBottom: '#86efac',
+    cellColor: '#064e3b',
+    startCellBg: 'linear-gradient(135deg, #34d399 0%, #059669 100%)',
+    startCellBorder: '#047857',
+    startCellColor: '#ffffff',
+    startCellShadow: '0 0 18px rgba(5, 150, 105, 0.65), 0 4px 10px rgba(0,0,0,0.12)',
+    foundCellBg: 'linear-gradient(135deg, #6ee7b7 0%, #10b981 100%)',
+    foundCellBorder: '#047857',
+    foundCellColor: '#ffffff',
+    foundCellShadow: '0 3px 12px rgba(16, 185, 129, 0.45)',
+    wordTagBg: 'linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%)',
+    wordTagBorder: '#10b981',
+    wordTagColor: '#065f46',
+    wordTagFoundBg: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+    wordTagFoundColor: '#ffffff'
+  },
+  slate: {
+    id: 'slate',
+    name: 'Ardoise Nocturne',
+    pageBg: 'radial-gradient(ellipse at 50% 15%, #1e293b 0%, #0f172a 60%, #020617 100%)',
+    containerBg: 'rgba(30, 41, 59, 0.92)',
+    containerBorder: 'rgba(71, 85, 105, 0.85)',
+    containerShadow: '0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.12)',
+    accentColor: '#38bdf8',
+    leftAnchor: '#38bdf8',
+    instructionBg: 'linear-gradient(135deg, rgba(30, 41, 59, 0.98) 0%, rgba(15, 23, 42, 0.95) 100%)',
+    instructionBorder: '#0284c7',
+    instructionColor: '#bae6fd',
+    cellBg: 'linear-gradient(180deg, #334155 0%, #1e293b 100%)',
+    cellBorder: '#475569',
+    cellBorderBottom: '#0f172a',
+    cellColor: '#f8fafc',
+    startCellBg: 'linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)',
+    startCellBorder: '#0ea5e9',
+    startCellColor: '#ffffff',
+    startCellShadow: '0 0 20px rgba(56, 189, 248, 0.85), 0 4px 12px rgba(0,0,0,0.4)',
+    foundCellBg: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
+    foundCellBorder: '#34d399',
+    foundCellColor: '#ffffff',
+    foundCellShadow: '0 0 16px rgba(16, 185, 129, 0.7)',
+    wordTagBg: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
+    wordTagBorder: '#38bdf8',
+    wordTagColor: '#7dd3fc',
+    wordTagFoundBg: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
+    wordTagFoundColor: '#ffffff'
+  },
+  sunset: {
+    id: 'sunset',
+    name: 'Coucher de Soleil',
+    pageBg: 'radial-gradient(ellipse at 50% 15%, #fff1f2 0%, #ffe4e6 40%, #fed7aa 100%)',
+    containerBg: 'rgba(255, 255, 255, 0.94)',
+    containerBorder: 'rgba(251, 146, 60, 0.65)',
+    containerShadow: '0 16px 40px rgba(244, 63, 94, 0.18), inset 0 1px 0 rgba(255,255,255,0.95)',
+    accentColor: '#e11d48',
+    leftAnchor: '#f43f5e',
+    instructionBg: 'linear-gradient(135deg, rgba(255, 228, 230, 0.95) 0%, rgba(254, 215, 170, 0.7) 100%)',
+    instructionBorder: '#f43f5e',
+    instructionColor: '#9f1239',
+    cellBg: 'linear-gradient(180deg, #ffffff 0%, #fff1f2 100%)',
+    cellBorder: '#fecdd3',
+    cellBorderBottom: '#f43f5e',
+    cellColor: '#881337',
+    startCellBg: 'linear-gradient(135deg, #fb7185 0%, #e11d48 100%)',
+    startCellBorder: '#be123c',
+    startCellColor: '#ffffff',
+    startCellShadow: '0 0 18px rgba(225, 29, 72, 0.65), 0 4px 10px rgba(0,0,0,0.15)',
+    foundCellBg: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+    foundCellBorder: '#b45309',
+    foundCellColor: '#ffffff',
+    foundCellShadow: '0 3px 12px rgba(217, 119, 6, 0.45)',
+    wordTagBg: 'linear-gradient(135deg, #ffffff 0%, #fff1f2 100%)',
+    wordTagBorder: '#fb7185',
+    wordTagColor: '#9f1239',
+    wordTagFoundBg: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)',
+    wordTagFoundColor: '#ffffff'
+  }
+};
+
 const ENCOURAGEMENTS = [
   "Votre regard balaie les lettres avec calme et fluidité.",
   "Chaque mot révélé stimule agréablement votre lecture.",
@@ -163,14 +302,15 @@ export default function MotsFlottants({
   const [encouragement, setEncouragement] = useState('');
 
   // Initialisation d'une nouvelle grille
-  const initGame = useCallback(() => {
-    const selected = shuffle(VOCABULARY.filter((w) => w.length <= gridSize)).slice(0, wordsCount);
+  const initGame = useCallback((cat = vocabCategory) => {
+    const pool = (cat && VOCABULARY_BY_CATEGORY[cat]) ? VOCABULARY_BY_CATEGORY[cat] : VOCABULARY;
+    const selected = shuffle(pool.filter((w) => w.length <= gridSize)).slice(0, wordsCount);
     setBoardData(generateWordGrid(selected, gridSize));
     setSelectedStart(null);
     setFoundWords([]);
     setIsWon(false);
     setEncouragement('');
-  }, [gridSize, wordsCount]);
+  }, [gridSize, wordsCount, vocabCategory]);
 
   useEffect(() => {
     if (!showIntro) {
@@ -262,6 +402,7 @@ export default function MotsFlottants({
     );
   };
 
+  const currentTheme = MOTS_THEMES[themeId] || MOTS_THEMES.washi;
   const progressRatio = Math.min(1, foundWords.length / (boardData.placedWords.length || 1));
 
   return (
@@ -274,10 +415,11 @@ export default function MotsFlottants({
         minHeight: '100vh',
         boxSizing: 'border-box',
         padding: '16px',
-        color: '#0f172a',
-        background: '#f8fafc',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        position: 'relative'
+        color: currentTheme.cellColor,
+        background: currentTheme.pageBg,
+        fontFamily: "'Outfit', 'Inter', system-ui, -apple-system, sans-serif",
+        position: 'relative',
+        transition: 'background 0.4s ease'
       }}
     >
       {/* Animation d'Intro avec bouton "JOUER" */}
@@ -285,12 +427,12 @@ export default function MotsFlottants({
         <GameIntro
           gameName="Mots Flottants"
           icon="📖"
-          colors={['#0284c7', '#0d9488', '#16a34a']}
+          colors={[currentTheme.accentColor, '#0d9488', '#16a34a']}
           onComplete={() => setShowIntro(false)}
         />
       )}
 
-      {/* Repère d'ancrage visuel gauche - Ligne solide sobre bleu médical */}
+      {/* Repère d'ancrage visuel gauche - Ligne solide sobre et lumineuse */}
       <div
         aria-hidden="true"
         style={{
@@ -298,8 +440,9 @@ export default function MotsFlottants({
           left: 0,
           top: 0,
           bottom: 0,
-          width: '5px',
-          background: '#0284c7',
+          width: '6px',
+          background: currentTheme.leftAnchor,
+          boxShadow: `0 0 12px ${currentTheme.leftAnchor}88`,
           zIndex: 40,
           pointerEvents: 'none'
         }}
@@ -318,13 +461,13 @@ export default function MotsFlottants({
                 updateGameConfig('motsflottants', 'theme', itemId);
               } else if (catKey === 'category') {
                 setVocabCategory(itemId);
-                initGame();
+                initGame(itemId);
               }
             }}
             onClose={() => setShowCollection(false)}
           />
         )}
-        {/* En-tête : Intermission ou Standard */}
+        {/* En-tête : Intermission ou Standard avec sélecteur de thème intégré */}
         {isIntermission ? (
           <IntermissionHeader
             instructionText={`Trouvez les ${boardData.placedWords.length} mots cibles pour réussir l'entracte ! (${foundWords.length}/${boardData.placedWords.length})`}
@@ -341,148 +484,54 @@ export default function MotsFlottants({
             subtitle="Exploration visuelle & mots doux"
             onBack={handleBackWithConfirm}
             onRestart={initGame}
+            restartTitle="Nouvelle Grille"
             onShop={() => setShowCollection(true)}
             showShop={true}
+            gameId="motsflottants"
+            onChangeTheme={(newTheme) => {
+              setThemeId(newTheme);
+              updateGameConfig('motsflottants', 'theme', newTheme);
+            }}
             onLaunchIntermission={onLaunchIntermission}
           />
         )}
 
-        {/* Panneau des Mots Cibles (Stylisé, grand format, contrasté et hautement lisible) */}
+        {/* Indication de jeu dynamique directement sous le header */}
         <div
           style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            width: '100%',
-            maxWidth: '520px',
-            margin: '14px 0 18px 0',
-            padding: '16px 20px',
-            background: 'linear-gradient(145deg, #ffffff 0%, #f0fdfa 100%)',
-            borderRadius: '20px',
-            border: '2px solid #0d9488',
-            boxShadow: '0 8px 24px rgba(13, 148, 136, 0.14), 0 2px 6px rgba(0,0,0,0.04)',
-            boxSizing: 'border-box'
+            fontSize: '0.86rem',
+            color: currentTheme.instructionColor,
+            background: currentTheme.instructionBg,
+            padding: '8px 18px',
+            borderRadius: '24px',
+            border: `1.5px solid ${currentTheme.instructionBorder}`,
+            textAlign: 'center',
+            margin: '10px auto 14px auto',
+            maxWidth: '460px',
+            fontWeight: '700',
+            boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)',
+            letterSpacing: '0.02em'
           }}
         >
-          {/* En-tête du panneau d'objectifs avec titre et compteur */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              width: '100%',
-              marginBottom: '12px',
-              paddingBottom: '8px',
-              borderBottom: '1px solid rgba(13, 148, 136, 0.18)'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '20px' }}>🎯</span>
-              <span
-                style={{
-                  fontSize: '0.92rem',
-                  fontWeight: '900',
-                  letterSpacing: '0.08em',
-                  color: '#0f766e',
-                  textTransform: 'uppercase'
-                }}
-              >
-                Mots à Découvrir
-              </span>
-            </div>
-            <div
-              style={{
-                fontSize: '0.82rem',
-                fontWeight: '900',
-                color: '#0d9488',
-                background: '#ccfbf1',
-                padding: '4px 12px',
-                borderRadius: '12px',
-                border: '1.5px solid #99f6e4',
-                boxShadow: '0 2px 4px rgba(13,148,136,0.1)'
-              }}
-            >
-              {foundWords.length} / {boardData.placedWords.length} trouvés
-            </div>
-          </div>
-
-          {/* Badges des mots cibles : grands, ultra-lisibles et attrayants */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              gap: '12px',
-              flexWrap: 'wrap',
-              width: '100%'
-            }}
-          >
-            {boardData.placedWords.map((item) => {
-              const isDiscovered = foundWords.includes(item.word);
-
-              return (
-                <div
-                  key={item.word}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '8px 18px',
-                    borderRadius: '24px',
-                    fontSize: '18px',
-                    fontWeight: '900',
-                    fontFamily: "'Outfit', system-ui, sans-serif",
-                    letterSpacing: '0.12em',
-                    background: isDiscovered
-                      ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
-                      : 'linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%)',
-                    color: isDiscovered ? '#ffffff' : '#0f766e',
-                    border: `2px solid ${isDiscovered ? '#34d399' : '#14b8a6'}`,
-                    boxShadow: isDiscovered
-                      ? '0 4px 14px rgba(16, 185, 129, 0.4), inset 0 1px 0 rgba(255,255,255,0.4)'
-                      : '0 4px 12px rgba(13, 148, 136, 0.12), inset 0 1px 0 #ffffff',
-                    transform: isDiscovered ? 'scale(1.03)' : 'none',
-                    transition: 'all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)',
-                    userSelect: 'none'
-                  }}
-                >
-                  <span style={{ fontSize: '15px' }}>{isDiscovered ? '✓' : '🔍'}</span>
-                  <span style={{ textDecoration: isDiscovered ? 'line-through' : 'none' }}>
-                    {item.word}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Guide visuel d'aide rapide */}
-          <div
-            style={{
-              marginTop: '10px',
-              fontSize: '0.74rem',
-              color: '#64748b',
-              fontWeight: '600',
-              textAlign: 'center'
-            }}
-          >
-            💡 Cliquez sur la 1ère lettre puis sur la dernière lettre du mot dans la grille.
-          </div>
+          ✨ Touchez la première lettre du mot puis la dernière pour valider.
         </div>
 
-        {/* Grille de lettres (Style Tuiles claires avec bordure gauche renforcée) */}
+        {/* Grille de lettres (Style Tuiles tactiles 3D avec ancre gauche et couleurs de thème) */}
         <div
           style={{
             display: 'grid',
             gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
-            gap: '8px',
+            gap: '9px',
             width: '100%',
             maxWidth: '460px',
-            margin: '0 auto 20px auto',
-            padding: '12px',
-            background: '#ffffff',
-            borderRadius: '16px',
-            border: '2px solid #cbd5e1',
-            borderLeft: '6px solid #0284c7', // Ancrage gauche renforcé
-            boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+            margin: '0 auto 16px auto',
+            padding: '14px',
+            background: currentTheme.containerBg,
+            backdropFilter: 'blur(10px)',
+            borderRadius: '20px',
+            border: `2px solid ${currentTheme.containerBorder}`,
+            borderLeft: `6px solid ${currentTheme.leftAnchor}`,
+            boxShadow: currentTheme.containerShadow,
             boxSizing: 'border-box'
           }}
         >
@@ -491,23 +540,27 @@ export default function MotsFlottants({
               const isStart = selectedStart && selectedStart.r === r && selectedStart.c === c;
               const isDiscovered = isCellFound(r, c);
 
-              let cellBg = '#ffffff';
-              let cellBorder = '#cbd5e1';
-              let cellColor = '#0f172a';
-              let cellShadow = '0 1px 0 #cbd5e1, 0 2px 0 #94a3b8';
+              let cellBg = currentTheme.cellBg;
+              let cellBorder = currentTheme.cellBorder;
+              let cellBorderBottom = currentTheme.cellBorderBottom;
+              let cellColor = currentTheme.cellColor;
+              let cellShadow = `0 3px 0 ${cellBorderBottom}, 0 4px 8px rgba(0,0,0,0.06)`;
+              let transform = 'none';
 
               if (isDiscovered) {
-                cellBg = '#dcfce7';
-                cellBorder = '#86efac';
-                cellColor = '#15803d';
-                cellShadow = 'none';
+                cellBg = currentTheme.foundCellBg;
+                cellBorder = currentTheme.foundCellBorder;
+                cellBorderBottom = currentTheme.foundCellBorder;
+                cellColor = currentTheme.foundCellColor;
+                cellShadow = currentTheme.foundCellShadow;
+                transform = 'scale(1.02)';
               } else if (isStart) {
-                cellBg = '#e0f2fe';
-                cellBorder = '#0284c7';
-                cellColor = '#0369a1';
-                cellShadow = '0 0 10px rgba(2, 132, 199, 0.4)';
-              } else if (c === 0) {
-                cellBg = '#fafaf9';
+                cellBg = currentTheme.startCellBg;
+                cellBorder = currentTheme.startCellBorder;
+                cellBorderBottom = currentTheme.startCellBorder;
+                cellColor = currentTheme.startCellColor;
+                cellShadow = currentTheme.startCellShadow;
+                transform = 'scale(1.08) translateY(-2px)';
               }
 
               return (
@@ -522,15 +575,18 @@ export default function MotsFlottants({
                     justifyContent: 'center',
                     aspectRatio: '1 / 1',
                     minHeight: '52px',
-                    borderRadius: '8px',
+                    borderRadius: '11px',
                     border: `1.5px solid ${cellBorder}`,
+                    borderBottom: `3.5px solid ${cellBorderBottom}`,
                     background: cellBg,
                     color: cellColor,
-                    fontSize: '20px',
+                    fontSize: '22px',
+                    fontFamily: "'Outfit', 'Inter', system-ui, sans-serif",
                     fontWeight: '900',
-                    cursor: 'pointer',
+                    cursor: isWon ? 'default' : 'pointer',
                     boxShadow: cellShadow,
-                    transition: 'transform 0.1s ease, background 0.15s ease',
+                    transform,
+                    transition: 'transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease',
                     outline: 'none',
                     userSelect: 'none'
                   }}
@@ -543,9 +599,56 @@ export default function MotsFlottants({
           )}
         </div>
 
-        {/* Message d'aide au geste simple */}
-        <div style={{ fontSize: '12.5px', color: '#64748b', textAlign: 'center', marginBottom: '16px' }}>
-          💡 Touchez la première lettre du mot, puis la dernière lettre pour le valider.
+        {/* Mots à découvrir : tout en bas de l'écran avec le moins de texte possible */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            gap: '10px',
+            flexWrap: 'wrap',
+            width: '100%',
+            maxWidth: '460px',
+            margin: '0 auto 16px auto'
+          }}
+        >
+          {boardData.placedWords.map((item) => {
+            const isDiscovered = foundWords.includes(item.word);
+
+            return (
+              <div
+                key={item.word}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 18px',
+                  borderRadius: '20px',
+                  fontSize: '15px',
+                  fontWeight: '900',
+                  fontFamily: "'Outfit', 'Inter', system-ui, sans-serif",
+                  letterSpacing: '0.08em',
+                  background: isDiscovered
+                    ? currentTheme.wordTagFoundBg
+                    : currentTheme.wordTagBg,
+                  color: isDiscovered
+                    ? currentTheme.wordTagFoundColor
+                    : currentTheme.wordTagColor,
+                  border: `2px solid ${isDiscovered ? currentTheme.foundCellBorder : currentTheme.wordTagBorder}`,
+                  boxShadow: isDiscovered
+                    ? currentTheme.foundCellShadow
+                    : '0 3px 10px rgba(0, 0, 0, 0.08)',
+                  transform: isDiscovered ? 'scale(1.03)' : 'none',
+                  transition: 'all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  userSelect: 'none'
+                }}
+              >
+                <span style={{ fontSize: '13px', fontWeight: '900' }}>{isDiscovered ? '✓' : '•'}</span>
+                <span style={{ textDecoration: isDiscovered ? 'line-through' : 'none' }}>
+                  {item.word}
+                </span>
+              </div>
+            );
+          })}
         </div>
 
         {/* Unified Victory Overlay */}
@@ -575,27 +678,6 @@ export default function MotsFlottants({
           intermissionConfig={intermissionConfig}
           intermissionGames={intermissionGames}
         />
-
-        {/* Bouton de réinitialisation */}
-        <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
-          <button
-            type="button"
-            onClick={initGame}
-            style={{
-              padding: '10px 20px',
-              borderRadius: '10px',
-              border: '1.5px solid #cbd5e1',
-              background: '#ffffff',
-              color: '#334155',
-              fontWeight: '800',
-              fontSize: '14px',
-              cursor: 'pointer',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
-            }}
-          >
-            🔄 Nouvelle grille
-          </button>
-        </div>
       </div>
     </div>
   );

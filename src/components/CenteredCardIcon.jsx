@@ -5,7 +5,7 @@ import React from 'react';
  * Conçus pour être grands, nets, très colorés avec fond 100% transparent,
  * afin que la texture de la carte (washi, bois, tatami...) reste visible tout autour.
  */
-export default function CenteredCardIcon({ name, size = 60, color = '#0284c7' }) {
+export default function CenteredCardIcon({ name, size, color = '#0284c7' }) {
   const filterId = `shadow-${name}`;
 
   const renderIcon = () => {
@@ -304,16 +304,22 @@ export default function CenteredCardIcon({ name, size = 60, color = '#0284c7' })
     }
   };
 
+  const widthStyle = size ? (typeof size === 'number' ? `${size}px` : size) : '100%';
+  const heightStyle = size ? (typeof size === 'number' ? `${size}px` : size) : '100%';
+
   return (
     <div
       style={{
-        width: `${size}px`,
-        height: `${size}px`,
+        width: widthStyle,
+        height: heightStyle,
+        maxWidth: '92%',
+        maxHeight: '92%',
+        aspectRatio: '1 / 1',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         background: 'transparent',
-        filter: 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3))',
+        filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.28))',
         transition: 'transform 0.2s ease',
         userSelect: 'none'
       }}
@@ -322,6 +328,7 @@ export default function CenteredCardIcon({ name, size = 60, color = '#0284c7' })
         viewBox="0 0 80 80"
         width="100%"
         height="100%"
+        preserveAspectRatio="xMidYMid meet"
         style={{ overflow: 'visible', background: 'transparent' }}
       >
         {renderIcon()}

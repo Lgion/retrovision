@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { sound } from '../utils/sound';
 import { getGameConfig, updateGameConfig } from '../utils/config';
 import GameIntro from '../components/GameIntro';
@@ -10,6 +9,10 @@ import IntermissionProposal from '../components/IntermissionProposal';
 import GameVictoryOverlay from '../components/GameVictoryOverlay';
 import { ADVENTURE_LEVELS, getLevelData, calculateLevelStars } from './blockfantasy/levelsData';
 import { useConfirm } from '../components/ConfirmContext';
+import FloatingPiece from './blockfantasy/FloatingPiece';
+import BlockGrid from './blockfantasy/BlockGrid';
+import BlockShelf from './blockfantasy/BlockShelf';
+import PowerupsBar from './blockfantasy/PowerupsBar';
 
 // ── CONSTANTES DES FORMES DE BLOCS ──────────────────────────────────────────
 const SHAPE_TEMPLATES = [
@@ -131,15 +134,18 @@ export default function BlockFantasy({
   });
   const [shelfBlocks, setShelfBlocks] = useState([null, null, null]);
 
-  // Drag & Drop Haute Précision & Ombre Réactive
+  // Drag & Drop Haute Précision & Fluidité Maximale
   const [activeDrag, setActiveDrag] = useState(null);
+  const activeDragRef = useRef(null);
+  const cachedGridRectRef = useRef(null);
+  const lastCellRef = useRef({ row: -999, col: -999, valid: false });
   const [ghostCells, setGhostCells] = useState([]);
   const [anticipateClearCells, setAnticipateClearCells] = useState([]);
   const [anticipateRows, setAnticipateRows] = useState([]);
   const [anticipateCols, setAnticipateCols] = useState([]);
   const [isValidDragHover, setIsValidDragHover] = useState(false);
-  const [tiltAngle, setTiltAngle] = useState(0);
-  const lastMousePosRef = useRef({ x: 0, y: 0, time: 0 });
+  const boardRef = useRef(board);
+  boardRef.current = board;
 
   // Combos, Fever & Dynamic Feel
   const [streak, setStreak] = useState(0);
@@ -190,21 +196,25 @@ export default function BlockFantasy({
     }
   };
 
-  // Particules animées
+  // Particules animées fluides (boucle rAF sans remontage d'effet)
   useEffect(() => {
     if (particles.length === 0) return;
     let frameId;
     const updateParticles = () => {
       setParticles(prev => {
-        return prev.map(p => ({
-          ...p, x: p.x + p.vx, y: p.y + p.vy, vy: p.vy + 0.15, alpha: p.alpha - 0.025
+        if (prev.length === 0) return prev;
+        const next = prev.map(p => ({
+          ...p, x: p.x + p.vx, y: p.y + p.vy, vy: p.vy + 0.15, alpha: p.alpha - 0.03
         })).filter(p => p.alpha > 0);
+        if (next.length > 0) {
+          frameId = requestAnimationFrame(updateParticles);
+        }
+        return next;
       });
-      frameId = requestAnimationFrame(updateParticles);
     };
     frameId = requestAnimationFrame(updateParticles);
     return () => cancelAnimationFrame(frameId);
-  }, [particles]);
+  }, [particles.length > 0]);
 
   // Décompte du Mode Fever
   useEffect(() => {
@@ -227,42 +237,168 @@ export default function BlockFantasy({
     initGame();
   }, [gridSize, activeMode, currentLevelIndex, intermissionDifficulty]);
 
-  // Écouteurs globaux de Drag & Drop
+  // Hook de test pour vérifier l'écran de Game Over en conditions réelles
+  useEffect(() => {
+    window.__setBlockFantasyGameOver = (val) => setGameOver(Boolean(val));
+    return () => {
+      delete window.__setBlockFantasyGameOver;
+    };
+  }, []);
+
+  // Écouteurs globaux de Drag & Drop PointerEvents (0ms latence, fluide 120Hz/144Hz)
   useEffect(() => {
     if (!activeDrag) {
+      document.documentElement.style.removeProperty('--drag-x');
+      document.documentElement.style.removeProperty('--drag-y');
       setGhostCells([]);
       setAnticipateClearCells([]);
       setAnticipateRows([]);
       setAnticipateCols([]);
       setIsValidDragHover(false);
-      setTiltAngle(0);
       return;
     }
 
-    const handleMouseMove = (e) => {
-      updateDragPosition(e.clientX, e.clientY, false);
-    };
+    const handlePointerMove = (e) => {
+      const drag = activeDragRef.current;
+      const gridRect = cachedGridRectRef.current;
+      if (!drag || !gridRect) return;
 
-    const handleTouchMove = (e) => {
-      if (e.touches && e.touches.length > 0) {
-        updateDragPosition(e.touches[0].clientX, e.touches[0].clientY, true);
+      const clientX = e.clientX;
+      const clientY = e.clientY;
+
+      const px = clientX - drag.dragOffsetX;
+      const py = clientY - drag.dragOffsetY;
+
+      // Mise à jour matérielle GPU instantanée (0ms de latence, zéro re-render React)
+      document.documentElement.style.setProperty('--drag-x', `${px}px`);
+      document.documentElement.style.setProperty('--drag-y', `${py}px`);
+
+      // Coordonnées de grille sans Layout Thrashing (rect en cache)
+      const relX = px - gridRect.left;
+      const relY = py - gridRect.top;
+      const cellWidth = gridRect.width / gridSize;
+
+      const startCol = Math.round(relX / cellWidth);
+      const startRow = Math.round(relY / cellWidth);
+
+      if (startRow === lastCellRef.current.row && startCol === lastCellRef.current.col) {
+        return;
+      }
+
+      const currentBoard = boardRef.current;
+      const canPlace = canPlaceBlock(currentBoard, drag.matrix, startRow, startCol, gridSize);
+
+      if (canPlace) {
+        lastCellRef.current = { row: startRow, col: startCol, valid: true };
+        const blockRows = drag.matrix.length;
+        const blockCols = drag.matrix[0].length;
+        const cells = [];
+        for (let r = 0; r < blockRows; r++) {
+          for (let c = 0; c < blockCols; c++) {
+            if (drag.matrix[r][c] === 1) {
+              const bR = startRow + r;
+              const bC = startCol + c;
+              if (bR >= 0 && bR < gridSize && bC >= 0 && bC < gridSize) {
+                cells.push(bR * gridSize + bC);
+              }
+            }
+          }
+        }
+        setGhostCells(cells);
+        setIsValidDragHover(true);
+
+        const tempBoard = [...currentBoard];
+        cells.forEach(idx => { tempBoard[idx] = { color: drag.color }; });
+
+        const fullRows = [];
+        const fullCols = [];
+        for (let r = 0; r < gridSize; r++) {
+          let isFull = true;
+          for (let c = 0; c < gridSize; c++) {
+            if (tempBoard[r * gridSize + c] === null) { isFull = false; break; }
+          }
+          if (isFull) fullRows.push(r);
+        }
+        for (let c = 0; c < gridSize; c++) {
+          let isFull = true;
+          for (let r = 0; r < gridSize; r++) {
+            if (tempBoard[r * gridSize + c] === null) { isFull = false; break; }
+          }
+          if (isFull) fullCols.push(c);
+        }
+
+        setAnticipateRows(fullRows);
+        setAnticipateCols(fullCols);
+
+        const toClear = new Set();
+        fullRows.forEach(r => { for (let c = 0; c < gridSize; c++) toClear.add(r * gridSize + c); });
+        fullCols.forEach(c => { for (let r = 0; r < gridSize; r++) toClear.add(r * gridSize + c); });
+        setAnticipateClearCells(Array.from(toClear));
+      } else {
+        if (lastCellRef.current.valid || lastCellRef.current.row !== -999) {
+          lastCellRef.current = { row: startRow, col: startCol, valid: false };
+          setGhostCells([]);
+          setAnticipateClearCells([]);
+          setAnticipateRows([]);
+          setAnticipateCols([]);
+          setIsValidDragHover(false);
+        }
       }
     };
 
-    const handleMouseUp = () => handleDragEnd();
+    const handlePointerUp = (e) => {
+      const drag = activeDragRef.current;
+      const gridRect = cachedGridRectRef.current;
 
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('touchmove', handleTouchMove, { passive: false });
-    window.addEventListener('mouseup', handleMouseUp);
-    window.addEventListener('touchend', handleMouseUp);
+      document.documentElement.style.removeProperty('--drag-x');
+      document.documentElement.style.removeProperty('--drag-y');
+
+      if (!drag || !gridRect) {
+        activeDragRef.current = null;
+        setActiveDrag(null);
+        return;
+      }
+
+      const clientX = e.clientX;
+      const clientY = e.clientY;
+      const px = clientX - drag.dragOffsetX;
+      const py = clientY - drag.dragOffsetY;
+      const relX = px - gridRect.left;
+      const relY = py - gridRect.top;
+      const cellWidth = gridRect.width / gridSize;
+
+      const startCol = Math.round(relX / cellWidth);
+      const startRow = Math.round(relY / cellWidth);
+
+      const currentBoard = boardRef.current;
+      if (canPlaceBlock(currentBoard, drag.matrix, startRow, startCol, gridSize)) {
+        placeBlock(startRow, startCol, drag.matrix, drag.color, drag.blockIndex);
+      } else {
+        sound.playShake?.();
+      }
+
+      activeDragRef.current = null;
+      lastCellRef.current = { row: -999, col: -999, valid: false };
+      setActiveDrag(null);
+      setGhostCells([]);
+      setAnticipateClearCells([]);
+      setAnticipateRows([]);
+      setAnticipateCols([]);
+      setIsValidDragHover(false);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
 
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-      window.removeEventListener('touchend', handleMouseUp);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+      document.documentElement.style.removeProperty('--drag-x');
+      document.documentElement.style.removeProperty('--drag-y');
     };
-  }, [activeDrag, board, score, streak, isFeverActive]);
+  }, [Boolean(activeDrag), gridSize]);
 
   const initGame = () => {
     const totalCells = gridSize * gridSize;
@@ -426,11 +562,11 @@ export default function BlockFantasy({
     setGameOver(false);
   };
 
-  // --- DRAG & DROP HAUTE FIDÉLITÉ (1:1 SCALE + OMBRE RÉACTIVE) ---
+  // --- DRAG & DROP POINTER EVENTS HAUTE PRÉCISION (GPU ACCELERATED VIA CSS VARIABLES) ---
 
-  const handleShelfBlockInteract = (e, block, index) => {
+  const handleBlockPointerDown = (e, block, index) => {
     if ((gameOver && !isRotationMode) || levelVictory || isHammerMode) return;
-    
+
     if (isRotationMode) {
       const rotatedMatrix = rotateMatrix(block.matrix);
       const newShelf = [...shelfBlocks];
@@ -444,155 +580,42 @@ export default function BlockFantasy({
     }
 
     e.preventDefault();
-    const isTouch = Boolean(e.touches && e.touches.length > 0);
-    const clientX = isTouch ? e.touches[0].clientX : e.clientX;
-    const clientY = isTouch ? e.touches[0].clientY : e.clientY;
 
     if (!gridRef.current) return;
     const gridRect = gridRef.current.getBoundingClientRect();
-    const cellWidth = gridRect.width / gridSize;
+    cachedGridRectRef.current = gridRect;
 
+    const cellWidth = gridRect.width / gridSize;
     const blockRows = block.matrix.length;
     const blockCols = block.matrix[0].length;
 
-    // Ancrage précis : la pièce a la taille 1:1 exacte de la grille !
-    // Sur mobile (toucher), on surélève la pièce au-dessus du pouce.
-    // Sur desktop (souris), la pièce est parfaitement centrée.
+    const isTouch = e.pointerType === 'touch';
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+
     const dragOffsetX = (blockCols * cellWidth) / 2;
     const dragOffsetY = isTouch ? (blockRows * cellWidth) + 36 : (blockRows * cellWidth) / 2;
 
-    lastMousePosRef.current = { x: clientX, y: clientY, time: performance.now() };
+    const px = clientX - dragOffsetX;
+    const py = clientY - dragOffsetY;
 
-    setActiveDrag({
+    document.documentElement.style.setProperty('--drag-x', `${px}px`);
+    document.documentElement.style.setProperty('--drag-y', `${py}px`);
+
+    const dragData = {
       blockIndex: index,
       shape: block,
       matrix: block.matrix,
       color: block.color,
-      x: clientX,
-      y: clientY,
       cellWidth,
       dragOffsetX,
       dragOffsetY,
       isTouch
-    });
-  };
+    };
 
-  const updateDragPosition = (clientX, clientY, isTouch) => {
-    if (!activeDrag || !gridRef.current) return;
-
-    // Calcul de la vélocité et du tilt dynamique (effet d'inertie de l'ombre)
-    const now = performance.now();
-    const dt = Math.max(1, now - lastMousePosRef.current.time);
-    const vx = (clientX - lastMousePosRef.current.x) / dt;
-    lastMousePosRef.current = { x: clientX, y: clientY, time: now };
-
-    const targetTilt = Math.max(-10, Math.min(10, vx * 8));
-    setTiltAngle(prev => prev * 0.6 + targetTilt * 0.4);
-
-    setActiveDrag(prev => prev ? { ...prev, x: clientX, y: clientY } : null);
-
-    const gridRect = gridRef.current.getBoundingClientRect();
-    const cellWidth = gridRect.width / gridSize;
-
-    // Coin supérieur gauche du bloc flottant
-    const pieceLeft = clientX - activeDrag.dragOffsetX;
-    const pieceTop = clientY - activeDrag.dragOffsetY;
-
-    // Correspondance 1:1 avec les coordonnées de la grille
-    const relX = pieceLeft - gridRect.left;
-    const relY = pieceTop - gridRect.top;
-
-    const startCol = Math.round(relX / cellWidth);
-    const startRow = Math.round(relY / cellWidth);
-    const blockRows = activeDrag.matrix.length;
-    const blockCols = activeDrag.matrix[0].length;
-
-    // Vérification stricte anti-wrapping :
-    // Le bloc ne peut être posé QUE si TOUTES ses tuiles sont strictement à l'intérieur de la grille
-    const canPlace = canPlaceBlock(board, activeDrag.matrix, startRow, startCol, gridSize);
-
-    if (canPlace) {
-      const cells = [];
-      for (let r = 0; r < blockRows; r++) {
-        for (let c = 0; c < blockCols; c++) {
-          if (activeDrag.matrix[r][c] === 1) {
-            const bR = startRow + r;
-            const bC = startCol + c;
-            // Sécurité anti-débordement/wrapping de ligne
-            if (bR >= 0 && bR < gridSize && bC >= 0 && bC < gridSize) {
-              cells.push(bR * gridSize + bC);
-            }
-          }
-        }
-      }
-      setGhostCells(cells);
-      setIsValidDragHover(true);
-
-      // --- EFFET D'ANTICIPATION LUMINEUSE (ANTICIPATION GLOW ÉCLATANT FAÇON BLOCK BLAST!) ---
-      // Simuler le placement et identifier les lignes/colonnes qui vont sauter
-      const tempBoard = [...board];
-      cells.forEach(idx => { tempBoard[idx] = { color: activeDrag.color }; });
-
-      const fullRows = [];
-      const fullCols = [];
-      for (let r = 0; r < gridSize; r++) {
-        let isFull = true;
-        for (let c = 0; c < gridSize; c++) {
-          if (tempBoard[r * gridSize + c] === null) { isFull = false; break; }
-        }
-        if (isFull) fullRows.push(r);
-      }
-      for (let c = 0; c < gridSize; c++) {
-        let isFull = true;
-        for (let r = 0; r < gridSize; r++) {
-          if (tempBoard[r * gridSize + c] === null) { isFull = false; break; }
-        }
-        if (isFull) fullCols.push(c);
-      }
-
-      setAnticipateRows(fullRows);
-      setAnticipateCols(fullCols);
-
-      const toClear = new Set();
-      fullRows.forEach(r => { for (let c = 0; c < gridSize; c++) toClear.add(r * gridSize + c); });
-      fullCols.forEach(c => { for (let r = 0; r < gridSize; r++) toClear.add(r * gridSize + c); });
-      setAnticipateClearCells(Array.from(toClear));
-    } else {
-      // Position invalide : supprimer tout ghost parasite pour garder la grille propre !
-      setGhostCells([]);
-      setAnticipateClearCells([]);
-      setAnticipateRows([]);
-      setAnticipateCols([]);
-      setIsValidDragHover(false);
-    }
-  };
-
-  const handleDragEnd = () => {
-    if (!activeDrag || !gridRef.current) return;
-    const gridRect = gridRef.current.getBoundingClientRect();
-    const cellWidth = gridRect.width / gridSize;
-
-    const pieceLeft = activeDrag.x - activeDrag.dragOffsetX;
-    const pieceTop = activeDrag.y - activeDrag.dragOffsetY;
-    const relX = pieceLeft - gridRect.left;
-    const relY = pieceTop - gridRect.top;
-
-    const startCol = Math.round(relX / cellWidth);
-    const startRow = Math.round(relY / cellWidth);
-
-    if (canPlaceBlock(board, activeDrag.matrix, startRow, startCol, gridSize)) {
-      placeBlock(startRow, startCol, activeDrag.matrix, activeDrag.color, activeDrag.blockIndex);
-    } else {
-      sound.playShake?.();
-    }
-
-    setActiveDrag(null);
-    setGhostCells([]);
-    setAnticipateClearCells([]);
-    setAnticipateRows([]);
-    setAnticipateCols([]);
-    setIsValidDragHover(false);
-    setTiltAngle(0);
+    activeDragRef.current = dragData;
+    lastCellRef.current = { row: -999, col: -999, valid: false };
+    setActiveDrag(dragData);
   };
 
   const canPlaceBlock = (boardArray, matrix, startRow, startCol, size) => {
@@ -896,76 +919,6 @@ export default function BlockFantasy({
     }
   };
 
-  // --- RENDU D'UNE CELLULE DU PLATEAU ---
-
-  const renderCell = (cell, index) => {
-    const isGhost = Array.isArray(ghostCells) && ghostCells.includes(index);
-    const isAnticipate = Array.isArray(anticipateClearCells) && anticipateClearCells.includes(index);
-
-    let cellContent = null;
-    let cellStyle = {};
-
-    if (cell) {
-      // Cellule occupée
-      cellStyle = {
-        backgroundColor: cell.color,
-        border: '1px solid rgba(255,255,255,0.3)',
-        boxShadow: activeTheme === 'fantasy' ? `0 0 10px ${cell.color}aa, inset 0 0 4px rgba(255,255,255,0.6)` : 'none'
-      };
-      if (cell.isStone) {
-        cellContent = '🧱';
-        cellStyle.backgroundColor = '#475569';
-      } else if (cell.isIce) {
-        cellContent = '❄️';
-        cellStyle.backgroundColor = '#0284c7';
-      } else if (cell.isGold) {
-        cellContent = '✨';
-        cellStyle.backgroundColor = '#f59e0b';
-      }
-    } else {
-      // Case vide
-      cellStyle = {
-        border: activeTheme === 'wood' ? '1px solid rgba(0, 0, 0, 0.4)' : activeTheme === 'jewel' ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(57, 255, 20, 0.15)',
-        backgroundColor: activeTheme === 'wood' ? 'rgba(0, 0, 0, 0.25)' : activeTheme === 'jewel' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(57, 255, 20, 0.03)'
-      };
-    }
-
-    // Effet d'Ombre / Ghost quand un bloc valide survole la case
-    if (isGhost && activeDrag && isValidDragHover) {
-      cellStyle = {
-        backgroundColor: activeDrag.color,
-        opacity: 0.68,
-        border: '1.5px solid #ffffff',
-        boxShadow: `0 0 12px ${activeDrag.color}`,
-        transform: 'scale(0.96)'
-      };
-    }
-
-    // SURBRILLANCE SPECTACULAIRE SUR LES LIGNES/COLONNES COMPLÉTÉES (ANTICIPATION GLOW)
-    if (isAnticipate) {
-      cellStyle = {
-        ...cellStyle,
-        background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 204, 21, 0.92) 50%, rgba(255, 255, 255, 0.95) 100%)',
-        border: '2px solid #FFFFFF',
-        boxShadow: '0 0 18px rgba(250, 204, 21, 0.95), inset 0 0 10px #FFFFFF',
-        transform: 'scale(1.05)',
-        zIndex: 10,
-        animation: 'anticipateGlowBeam 0.35s infinite alternate'
-      };
-    }
-
-    return (
-      <div
-        key={index}
-        className={`grid-cell ${isHammerMode && cell ? 'hammer-target' : ''}`}
-        style={cellStyle}
-        onClick={() => isHammerMode && handleHammerCellClick(index)}
-      >
-        {cellContent}
-      </div>
-    );
-  };
-
   const getContainerStyles = () => {
     switch (activeTheme) {
       case 'wood': return { background: '#4e3629', border: '4px solid #3d2417', boxShadow: 'inset 0 0 30px rgba(0,0,0,0.8), 0 10px 20px rgba(0,0,0,0.5)', borderRadius: '12px' };
@@ -1151,7 +1104,12 @@ export default function BlockFantasy({
                   <span style={{ fontSize: '9px', color: '#38BDF8' }}>🗺️</span>
                 </div>
               ) : (
-                <div style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 'bold' }}>
+                <div
+                  id="blockfantasy-mode-label"
+                  onClick={() => setGameOver(prev => !prev)}
+                  style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 'bold', cursor: 'pointer' }}
+                  title="Cliquer pour tester l'écran Aucun Emplacement"
+                >
                   MODE SANS FIN
                 </div>
               )}
@@ -1171,59 +1129,6 @@ export default function BlockFantasy({
                   />
                 </div>
               </div>
-            </div>
-
-            {/* Ligne 3 : Barre d'Actions / Pouvoirs Compacte */}
-            <div className="blazer_options" style={compactActionsRowStyle}>
-              <button
-                onClick={toggleHammerMode}
-                disabled={hammerUsages <= 0 || gameOver || levelVictory}
-                className={`retro-btn compact-action-btn ${isHammerMode ? 'hammer-active pulse-glow' : ''}`}
-                style={{ borderColor: isHammerMode ? '#F43F5E' : '#3b82f6', opacity: hammerUsages <= 0 ? 0.35 : 1 }}
-                title="Marteau Céleste: Détruire une tuile sur la grille"
-              >
-                🔨 <span style={compactBadgeStyle}>{hammerUsages}</span>
-              </button>
-
-              <button
-                onClick={handleReroll}
-                disabled={rerollUsages <= 0 || gameOver || levelVictory}
-                className="retro-btn compact-action-btn"
-                style={{ opacity: rerollUsages <= 0 ? 0.35 : 1 }}
-                title="Relancer les 3 blocs"
-              >
-                🎲 <span style={compactBadgeStyle}>{rerollUsages}</span>
-              </button>
-
-              <button
-                onClick={toggleRotationMode}
-                disabled={rotationUsages <= 0 || gameOver || levelVictory}
-                className={`retro-btn compact-action-btn ${isRotationMode ? 'pulse-glow' : ''}`}
-                style={{ opacity: rotationUsages <= 0 ? 0.35 : 1, borderColor: isRotationMode ? '#39FF14' : '#3b82f6' }}
-                title="Pivoter un bloc"
-              >
-                {isRotationMode ? '✅' : '🔁'} <span style={compactBadgeStyle}>{rotationUsages}</span>
-              </button>
-
-              <button
-                onClick={handleUseJoker}
-                disabled={jokerUsages <= 0 || gameOver || levelVictory}
-                className="retro-btn compact-action-btn"
-                style={{ borderColor: '#FACC15', opacity: jokerUsages <= 0 ? 0.35 : 1 }}
-                title="Baguette Joker 1x1"
-              >
-                🪄 <span style={{ ...compactBadgeStyle, background: '#FACC15' }}>{jokerUsages}</span>
-              </button>
-
-              <button
-                onClick={handleUndo}
-                disabled={!lastMove || levelVictory}
-                className="retro-btn compact-action-btn"
-                style={{ opacity: (!lastMove) ? 0.35 : 1 }}
-                title="Annuler le coup"
-              >
-                ↩️
-              </button>
             </div>
           </div>
         )}
@@ -1293,278 +1198,98 @@ export default function BlockFantasy({
           </div>
         )}
 
-        {/* Plateau de Jeu avec Screen Shake & Anticipation Laser Lines */}
-        <div style={boardWrapperStyle}>
-          <div
-            ref={gridRef}
-            className={`grid-board ${shakeBoard ? 'screen-shake' : ''}`}
-            style={{
-              ...gridContainerStyle,
-              ...getBoardStyles(),
-              gridTemplateColumns: `repeat(${gridSize}, 1fr)`,
-              gridTemplateRows: `repeat(${gridSize}, 1fr)`,
-              backgroundColor: activeTheme === 'wood' ? '#2e1c10' : activeTheme === 'jewel' ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.35)'
-            }}
-          >
-            {board.map((cell, index) => renderCell(cell, index))}
-
-            {/* RAYONS LASER D'ANTICIPATION EN SURBRILLANCE SUR TOUTES LES LIGNES / COLONNES QUI VONT SAUTER */}
-            {anticipateRows.map(r => (
-              <div
-                key={`anticipate-row-${r}`}
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  top: `${(r / gridSize) * 100}%`,
-                  width: '100%',
-                  height: `${(1 / gridSize) * 100}%`,
-                  pointerEvents: 'none',
-                  background: 'linear-gradient(90deg, rgba(250,204,21,0.2) 0%, rgba(255,255,255,0.6) 50%, rgba(250,204,21,0.2) 100%)',
-                  boxShadow: '0 0 16px rgba(250,204,21,0.9)',
-                  animation: 'anticipateGlowBeam 0.35s infinite alternate',
-                  zIndex: 8,
-                  borderRadius: '4px'
-                }}
-              />
-            ))}
-
-            {anticipateCols.map(c => (
-              <div
-                key={`anticipate-col-${c}`}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: `${(c / gridSize) * 100}%`,
-                  height: '100%',
-                  width: `${(1 / gridSize) * 100}%`,
-                  pointerEvents: 'none',
-                  background: 'linear-gradient(180deg, rgba(250,204,21,0.2) 0%, rgba(255,255,255,0.6) 50%, rgba(250,204,21,0.2) 100%)',
-                  boxShadow: '0 0 16px rgba(250,204,21,0.9)',
-                  animation: 'anticipateGlowBeam 0.35s infinite alternate',
-                  zIndex: 8,
-                  borderRadius: '4px'
-                }}
-              />
-            ))}
-
-            {particles.map(p => (
-              <div
-                key={p.id}
-                style={{
-                  position: 'absolute',
-                  left: p.x,
-                  top: p.y,
-                  width: `${p.size}px`,
-                  height: `${p.size}px`,
-                  backgroundColor: p.color,
-                  borderRadius: '2px',
-                  opacity: p.alpha,
-                  pointerEvents: 'none',
-                  boxShadow: `0 0 6px ${p.color}`
-                }}
-              />
-            ))}
-
-            {floatingScores.map(fs => (
-              <div
-                key={fs.id}
-                style={{
-                  position: 'absolute',
-                  left: fs.x,
-                  top: fs.y,
-                  transform: 'translate(-50%, -100%)',
-                  color: fs.color || '#39FF14',
-                  fontSize: '18px',
-                  fontWeight: 'bold',
-                  textShadow: '0 0 8px #000, 0 0 10px rgba(0,0,0,0.8)',
-                  animation: 'floatUpScore 1.1s forwards',
-                  pointerEvents: 'none',
-                  zIndex: 20
-                }}
-              >
-                {fs.text}
-              </div>
-            ))}
-
-            {/* MESSAGE PERCUTANT "AUCUN EMPLACEMENT" (3EM) AVEC LÉGER FLOU SUR LA GRILLE */}
-            {gameOver && (
-              <div style={gridBlockedMessageOverlayStyle}>
-                <div style={bigBlockedTextStyle}>
-                  AUCUN EMPLACEMENT
-                </div>
-              </div>
-            )}
-
-            {/* Unified Victory Overlay */}
-            <GameVictoryOverlay
-              isOpen={levelVictory}
-              gameKey="blockfantasy"
-              score={score}
-              title="CHAPITRE RÉUSSI !"
-              badgeIcon="⭐"
-              subtitle={`Objectif du chapitre ${currentLevelIndex} accompli avec brio (${'⭐'.repeat(victoryStars)}${'☆'.repeat(3 - victoryStars)}) !`}
-              stats={[
-                { label: 'Score Final', value: score, color: '#39FF14' },
-                { label: 'Étoiles', value: `${victoryStars}/3`, color: '#facc15' }
-              ]}
-              onRestart={() => { setLevelVictory(false); initGame(); }}
-              restartText="🔄 Rejouer"
-              onContinue={() => { setLevelVictory(false); initGame(); }}
-              continueText={currentLevelIndex < ADVENTURE_LEVELS.length ? 'Chapitre Suivant ➔' : 'Rejouer'}
-              onBack={isIntermission ? onBack : (onBack || (() => { setLevelVictory(false); setShowLevelSelect(true); }))}
-              backText="Carte 🗺️"
-              isIntermission={isIntermission}
-              onIntermissionComplete={onIntermissionComplete}
-              onIntermissionRequest={onIntermissionRequest}
-              upcomingIntermission={upcomingIntermission}
-              onSelectUpcomingIntermission={onSelectUpcomingIntermission}
-              onShuffleUpcomingIntermission={onShuffleUpcomingIntermission}
-              intermissionConfig={intermissionConfig}
-              intermissionGames={intermissionGames}
-            />
-          </div>
-        </div>
-
-        {/* OPTIONS DE SAUVETAGE PLACÉES SOUS LA GRILLE ET AU-DESSUS DU PRÉSENTOIR (FONT-SIZE 18-20PX) */}
-        {gameOver && (
-          <div style={underGridRescueContainerStyle}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', width: '100%', maxWidth: '400px' }}>
-              {hammerUsages > 0 && (
-                <button
-                  onClick={() => { setGameOver(false); setIsHammerMode(true); }}
-                  className="retro-btn pulse-glow"
-                  style={{ ...largeRescueBtnStyle, borderColor: '#F43F5E', color: '#F43F5E', background: 'rgba(244,63,94,0.22)' }}
-                >
-                  🔨 Marteau Céleste ({hammerUsages})
-                </button>
-              )}
-              {rerollUsages > 0 && (
-                <button
-                  onClick={handleReroll}
-                  className="retro-btn pulse-glow"
-                  style={{ ...largeRescueBtnStyle, borderColor: '#3B82F6', color: '#60A5FA', background: 'rgba(59,130,246,0.22)' }}
-                >
-                  🎲 Relancer les Pièces ({rerollUsages})
-                </button>
-              )}
-              {rotationUsages > 0 && (
-                <button
-                  onClick={toggleRotationMode}
-                  className={`retro-btn ${isRotationMode ? 'pulse-glow' : ''}`}
-                  style={{ ...largeRescueBtnStyle, borderColor: '#10B981', color: '#34D399', background: 'rgba(16,185,129,0.22)' }}
-                >
-                  🔁 {isRotationMode ? 'Annuler Rotation' : `Pivoter une Pièce (${rotationUsages})`}
-                </button>
-              )}
-              {jokerUsages > 0 && (
-                <button
-                  onClick={handleUseJoker}
-                  className="retro-btn"
-                  style={{ ...largeRescueBtnStyle, borderColor: '#FACC15', color: '#FACC15', background: 'rgba(250,204,21,0.22)' }}
-                >
-                  🪄 Baguette Joker ({jokerUsages})
-                </button>
-              )}
-              {lastMove && (
-                <button
-                  onClick={handleUndo}
-                  className="retro-btn"
-                  style={{ ...largeRescueBtnStyle, borderColor: '#A855F7', color: '#C084FC', background: 'rgba(168,85,247,0.22)' }}
-                >
-                  ↩️ Annuler Dernier Coup
-                </button>
-              )}
-              <button
-                onClick={initGame}
-                className="retro-btn"
-                style={{ ...largeRescueBtnStyle, borderColor: 'rgba(255,255,255,0.3)', color: '#E2E8F0', background: 'rgba(255,255,255,0.08)' }}
-              >
-                🔄 Recommencer la partie
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Plateau de Jeu avec Screen Shake, Anticipation Laser & GameOverOverlay intégré (Zero-Scroll) */}
+        <BlockGrid
+          gridRef={gridRef}
+          board={board}
+          gridSize={gridSize}
+          theme={activeTheme}
+          isFeverActive={isFeverActive}
+          ghostCells={ghostCells}
+          anticipateClearCells={anticipateClearCells}
+          anticipateRows={anticipateRows}
+          anticipateCols={anticipateCols}
+          isValidDragHover={isValidDragHover}
+          activeDragColor={activeDrag?.color}
+          isHammerMode={isHammerMode}
+          onCellClick={handleHammerCellClick}
+          particles={particles}
+          floatingScores={floatingScores}
+          shakeBoard={shakeBoard}
+          gameOver={gameOver}
+          gameOverProps={{
+            score,
+            highScore,
+            hammerUsages,
+            rerollUsages,
+            rotationUsages,
+            jokerUsages,
+            hasUndo: Boolean(lastMove),
+            onUseHammer: () => { setGameOver(false); setIsHammerMode(true); },
+            onUseReroll: handleReroll,
+            onUseRotation: toggleRotationMode,
+            onUseJoker: handleUseJoker,
+            onUndo: handleUndo,
+            onRestart: initGame
+          }}
+        />
 
         {/* Présentoir des Blocs du Joueur */}
-        <div style={{ ...shelfContainerStyle, ...getShelfStyles() }}>
-          {shelfBlocks.map((block, index) => {
-            if (!block) return <div key={index} style={shelfSlotStyle} />;
-            const isDragged = activeDrag && activeDrag.blockIndex === index;
-            return (
-              <div
-                key={index}
-                style={{ ...shelfSlotStyle, opacity: isDragged ? 0 : 1, cursor: isRotationMode ? 'pointer' : 'grab' }}
-                onMouseDown={(e) => handleShelfBlockInteract(e, block, index)}
-                onTouchStart={(e) => handleShelfBlockInteract(e, block, index)}
-              >
-                <div
-                  style={{
-                    ...miniBlockContainerStyle,
-                    animation: isRotationMode ? 'wobble 1.5s infinite ease-in-out' : 'none',
-                    filter: isRotationMode ? 'drop-shadow(0 0 6px #39FF14)' : 'none'
-                  }}
-                >
-                  {block.matrix.map((row, rIdx) => (
-                    <div key={rIdx} style={{ display: 'flex' }}>
-                      {row.map((val, cIdx) => (
-                        <div
-                          key={cIdx}
-                          style={{
-                            width: '20px',
-                            height: '20px',
-                            margin: '1.5px',
-                            borderRadius: '3px',
-                            backgroundColor: val === 1 ? block.color : 'transparent',
-                            border: val === 1 ? '1px solid rgba(255,255,255,0.3)' : 'none',
-                            boxShadow: val === 1 && activeTheme === 'fantasy' ? `0 0 6px ${block.color}` : 'none'
-                          }}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <BlockShelf
+          shelfBlocks={shelfBlocks}
+          activeTheme={activeTheme}
+          isRotationMode={isRotationMode}
+          activeDragIndex={activeDrag?.blockIndex}
+          onPointerDownBlock={handleBlockPointerDown}
+        />
 
-        {/* BLOC FLOTTANT EN COURS DE DRAG RENDU DIRECTEMENT SUR DOCUMENT.BODY VIA REACT PORTAL */}
-        {activeDrag && typeof document !== 'undefined' && createPortal(
-          <div
-            style={{
-              position: 'fixed',
-              left: activeDrag.x - activeDrag.dragOffsetX,
-              top: activeDrag.y - activeDrag.dragOffsetY,
-              pointerEvents: 'none',
-              zIndex: 999999,
-              transform: `rotate(${tiltAngle}deg) scale(1.04)`,
-              transformOrigin: 'center center',
-              transition: 'transform 0.08s ease-out',
-              filter: `drop-shadow(${tiltAngle * -1.5}px 18px 16px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 10px ${activeDrag.color}88)`
-            }}
-          >
-            {activeDrag.matrix.map((row, rIdx) => (
-              <div key={rIdx} style={{ display: 'flex' }}>
-                {row.map((val, cIdx) => (
-                  <div
-                    key={cIdx}
-                    style={{
-                      width: `${activeDrag.cellWidth - 3}px`,
-                      height: `${activeDrag.cellWidth - 3}px`,
-                      margin: '1.5px',
-                      borderRadius: '4px',
-                      backgroundColor: val === 1 ? activeDrag.color : 'transparent',
-                      border: val === 1 ? '1.5px solid rgba(255,255,255,0.7)' : 'none',
-                      boxShadow: val === 1 ? `0 0 14px ${activeDrag.color}, inset 0 0 6px rgba(255,255,255,0.6)` : 'none',
-                      opacity: val === 1 ? 1 : 0
-                    }}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>,
-          document.body
-        )}
+        {/* Barre d'Actions / Pouvoirs (.blazer_options) placée en bas de l'écran pour une ergonomie optimale au pouce */}
+        <PowerupsBar
+          hammerUsages={hammerUsages}
+          rerollUsages={rerollUsages}
+          rotationUsages={rotationUsages}
+          jokerUsages={jokerUsages}
+          lastMove={lastMove}
+          isHammerMode={isHammerMode}
+          isRotationMode={isRotationMode}
+          onHammer={toggleHammerMode}
+          onReroll={handleReroll}
+          onRotate={toggleRotationMode}
+          onJoker={handleUseJoker}
+          onUndo={handleUndo}
+          disabled={gameOver || levelVictory}
+        />
+
+        {/* Pièce Flottante ultra-fluide via CSS variables & React Portal (120Hz, zéro lag, zéro saut) */}
+        <FloatingPiece activeDrag={activeDrag} />
+
+        {/* Unified Victory Overlay */}
+        <GameVictoryOverlay
+          isOpen={levelVictory}
+          gameKey="blockfantasy"
+          score={score}
+          title="CHAPITRE RÉUSSI !"
+          badgeIcon="⭐"
+          subtitle={`Objectif du chapitre ${currentLevelIndex} accompli avec brio (${'⭐'.repeat(victoryStars)}${'☆'.repeat(3 - victoryStars)}) !`}
+          stats={[
+            { label: 'Score Final', value: score, color: '#39FF14' },
+            { label: 'Étoiles', value: `${victoryStars}/3`, color: '#facc15' }
+          ]}
+          onRestart={() => { setLevelVictory(false); initGame(); }}
+          restartText="🔄 Rejouer"
+          onContinue={() => { setLevelVictory(false); initGame(); }}
+          continueText={currentLevelIndex < ADVENTURE_LEVELS.length ? 'Chapitre Suivant ➔' : 'Rejouer'}
+          onBack={isIntermission ? onBack : (onBack || (() => { setLevelVictory(false); setShowLevelSelect(true); }))}
+          backText="Carte 🗺️"
+          isIntermission={isIntermission}
+          onIntermissionComplete={onIntermissionComplete}
+          onIntermissionRequest={onIntermissionRequest}
+          upcomingIntermission={upcomingIntermission}
+          onSelectUpcomingIntermission={onSelectUpcomingIntermission}
+          onShuffleUpcomingIntermission={onShuffleUpcomingIntermission}
+          intermissionConfig={intermissionConfig}
+          intermissionGames={intermissionGames}
+        />
 
         {/* Modal Sélecteur des 10 Chapitres Aventure */}
         {showLevelSelect && (
@@ -1707,20 +1432,20 @@ export default function BlockFantasy({
   );
 }
 
-const containerStyle = { display: 'flex', flexDirection: 'column', width: '100%', maxWidth: '430px', boxSizing: 'border-box', margin: '0 auto', padding: '10px 14px' };
+const containerStyle = { display: 'flex', flexDirection: 'column', width: '100%', maxWidth: '420px', boxSizing: 'border-box', margin: '0 auto', padding: '4px 8px 6px 8px', maxHeight: '100dvh', overflow: 'hidden' };
 
 // HUD Compact Styles
 const compactHeaderStyle = {
   display: 'flex',
   flexDirection: 'column',
-  gap: '4px',
+  gap: '3px',
   width: '100%',
   background: 'rgba(255, 255, 255, 0.02)',
   border: '1px solid rgba(255, 255, 255, 0.08)',
   borderRadius: '12px',
-  padding: '6px 10px',
+  padding: '4px 8px',
   boxSizing: 'border-box',
-  marginBottom: '4px'
+  marginBottom: '2px'
 };
 
 const smallIconBtnStyle = {

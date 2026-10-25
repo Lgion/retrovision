@@ -7,9 +7,10 @@ const categories = [
     name: 'Niveau',
     icon: '💣',
     items: [
-      { id: 'facile', name: 'Facile (9x9, 10 Mines)', icon: '🟢' },
-      { id: 'moyen', name: 'Moyen (12x12, 25 Mines)', icon: '🟡' },
-      { id: 'difficile', name: 'Difficile (16x16, 40 Mines)', icon: '🔴' }
+      { id: 'facile', name: 'Facile (6x6, 5 Mines)', icon: '🟢' },
+      { id: 'moyen', name: 'Moyen (9x9, 10 Mines)', icon: '🟡' },
+      { id: 'difficile', name: 'Difficile (12x12, 24 Mines)', icon: '🟠' },
+      { id: 'tres_difficile', name: 'Très Difficile (15x15, 40 Mines)', icon: '🔴' }
     ]
   },
   {
