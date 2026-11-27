@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * GameMiniature - Renders a clean, iconic, and representative vector illustration 
  * of the actual gameplay for each game (e.g. test tubes with moving balls, 
@@ -552,6 +550,50 @@ export default function GameMiniature({ gameKey, width = '100%', height = '100%'
 
           {/* Motion arc */}
           <path d="M36 52 Q50 38 64 44" stroke="#38BDF8" strokeWidth="1.5" strokeDasharray="2,2" />
+        </svg>
+      );
+
+    // ==========================================
+    // 10b. LE 8 AMÉRICAIN : Fanned cards + glowing 8 + 4 suits
+    // ==========================================
+    case 'eightamerican':
+    case 'le8amricain':
+    case '8amricain':
+    case 'crazyeights':
+      return (
+        <svg viewBox="0 0 100 80" width={width} height={height} style={style} fill="none" xmlns="http://www.w3.org/2000/svg">
+          {/* Green felt table */}
+          <rect width="100" height="80" rx="8" fill="#074f22" />
+          <rect x="4" y="4" width="92" height="72" rx="6" fill="#0a6c29" stroke="#34d399" strokeWidth="1" strokeOpacity="0.4" />
+
+          {/* Left fanned card (Ace of Hearts) */}
+          <g transform="translate(18, 22) rotate(-14)">
+            <rect x="0" y="0" width="24" height="34" rx="3" fill="#FFFEF6" stroke="#CBD5E1" strokeWidth="1.2" />
+            <text x="4" y="10" fill="#DC2626" fontSize="8" fontWeight="900">A</text>
+            <text x="12" y="24" fill="#DC2626" fontSize="11" textAnchor="middle">♥</text>
+          </g>
+
+          {/* Right fanned card (2 of Spades) */}
+          <g transform="translate(60, 18) rotate(14)">
+            <rect x="0" y="0" width="24" height="34" rx="3" fill="#FFFEF6" stroke="#CBD5E1" strokeWidth="1.2" />
+            <text x="4" y="10" fill="#111827" fontSize="8" fontWeight="900">2</text>
+            <text x="12" y="24" fill="#111827" fontSize="11" textAnchor="middle">♠</text>
+          </g>
+
+          {/* Center Hero Card: 8 */}
+          <g filter="drop-shadow(0 4px 8px rgba(0,0,0,0.5))">
+            <rect x="36" y="14" width="28" height="40" rx="4" fill="#FFFEF6" stroke="#F59E0B" strokeWidth="2" />
+            <text x="50" y="39" fill="#0F172A" fontSize="20" fontWeight="900" textAnchor="middle" fontFamily="sans-serif">8</text>
+            <text x="42" y="23" fill="#DC2626" fontSize="7" textAnchor="middle">♦</text>
+            <text x="58" y="49" fill="#111827" fontSize="7" textAnchor="middle">♣</text>
+          </g>
+
+          {/* Bottom 4 suits indicator bar */}
+          <rect x="20" y="60" width="60" height="12" rx="6" fill="rgba(15, 23, 42, 0.72)" />
+          <text x="30" y="69" fill="#EF4444" fontSize="8.5" textAnchor="middle">♥</text>
+          <text x="43" y="69" fill="#EF4444" fontSize="8.5" textAnchor="middle">♦</text>
+          <text x="57" y="69" fill="#F8FAFC" fontSize="8.5" textAnchor="middle">♣</text>
+          <text x="70" y="69" fill="#F8FAFC" fontSize="8.5" textAnchor="middle">♠</text>
         </svg>
       );
 

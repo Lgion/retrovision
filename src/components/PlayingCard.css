@@ -1,0 +1,320 @@
+/* Composant carte à jouer partagé — Convention BEM stricte */
+
+.playing-card {
+  --card-surface: #fffef6;
+  --card-border: #94a3b8;
+  --card-red: #c21807;
+  --card-black: #111827;
+  --card-joker-accent: #7c3aed;
+  --card-radius: clamp(5px, 7cqi, 10px);
+
+  container: playing-card / inline-size;
+  position: relative;
+  display: block;
+  inline-size: var(--card-width, 96px);
+  block-size: var(--card-height, auto);
+  aspect-ratio: var(--card-aspect, 5 / 7);
+  padding: 0;
+  margin: 0;
+  border: 1.5px solid var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--card-surface);
+  color: var(--card-black);
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.35);
+  font-family: var(--font-main, 'Outfit', 'Inter', sans-serif);
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.16s cubic-bezier(0.25, 0.8, 0.25, 1),
+    box-shadow 0.16s cubic-bezier(0.25, 0.8, 0.25, 1),
+    border-color 0.16s ease,
+    opacity 0.16s ease;
+}
+
+.playing-card:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
+  z-index: 30;
+}
+
+.playing-card--static {
+  cursor: default;
+}
+
+.playing-card--draggable {
+  cursor: grab;
+}
+
+.playing-card--draggable:active {
+  cursor: grabbing;
+}
+
+.playing-card--red {
+  color: var(--card-red);
+}
+
+.playing-card--black {
+  color: var(--card-black);
+}
+
+.playing-card--joker {
+  color: var(--card-joker-accent);
+  background: linear-gradient(155deg, #fffef6 0%, #f5f3ff 52%, #fef3c7 100%);
+  border-color: #a855f7;
+}
+
+.playing-card--selected {
+  border: 2.5px solid #f59e0b;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.85), 0 6px 12px rgba(0, 0, 0, 0.45);
+  transform: translateY(-7px);
+  z-index: 20;
+}
+
+.playing-card--playable {
+  border-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.55), 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+.playing-card--playable:hover:not(:disabled) {
+  transform: translateY(-10px);
+  box-shadow: 0 0 0 2.5px #34d399, 0 10px 18px rgba(16, 185, 129, 0.45);
+}
+
+.playing-card--dimmed {
+  opacity: 0.55;
+  filter: saturate(0.65);
+}
+
+.playing-card--dimmed:hover:not(:disabled) {
+  opacity: 0.78;
+}
+
+.playing-card--hint {
+  border: 2.5px solid #38bdf8;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.9), 0 0 0 3px rgba(56, 189, 248, 0.35);
+  animation: playing-card-hint-pulse 1.1s ease-in-out infinite alternate;
+  z-index: 25;
+}
+
+.playing-card:disabled {
+  cursor: default;
+}
+
+.playing-card--face-down {
+  background: linear-gradient(145deg, #1e3a8a 0%, #1d4ed8 50%, #0f172a 100%);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #e0f2fe;
+}
+
+/* Coins supérieurs et inférieurs */
+.playing-card__corner {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.95;
+  z-index: 2;
+  pointer-events: none;
+  background: rgba(255, 254, 246, 0.82);
+  border-radius: 3px;
+  padding-inline: 2px;
+}
+
+.playing-card__corner--top {
+  inset-block-start: clamp(2px, 4cqi, 5px);
+  inset-inline-start: clamp(2px, 4cqi, 5px);
+}
+
+.playing-card__corner--bottom {
+  inset-block-end: clamp(2px, 4cqi, 5px);
+  inset-inline-end: clamp(2px, 4cqi, 5px);
+  transform: rotate(180deg);
+}
+
+.playing-card__rank {
+  font-size: clamp(11px, 24cqi, 24px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.playing-card__rank--joker {
+  color: #d97706;
+}
+
+.playing-card__suit {
+  font-size: clamp(9px, 16cqi, 16px);
+  margin-block-start: 1px;
+}
+
+/* Zone centrale */
+.playing-card__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Symboles centraux (As à 10) */
+.playing-card__pips {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.playing-card__pip {
+  position: absolute;
+  left: var(--pip-x, 50%);
+  top: var(--pip-y, 50%);
+  transform: translate(-50%, -50%);
+  font-size: clamp(10px, 24cqi, 26px);
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.playing-card__pip--inverted {
+  transform: translate(-50%, -50%) rotate(180deg);
+}
+
+.playing-card__pip--ace {
+  font-size: clamp(18px, 44cqi, 46px);
+  opacity: 0.95;
+}
+
+/* Figures (Valet, Dame, Roi) */
+.playing-card__court {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.playing-card__court-emoji {
+  font-size: clamp(16px, 38cqi, 40px);
+  line-height: 1;
+}
+
+.playing-card__court-label {
+  font-size: clamp(9px, 15cqi, 15px);
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+/* Illustration Joker */
+.playing-card__joker-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.playing-card__joker-icon {
+  font-size: clamp(18px, 42cqi, 42px);
+  line-height: 1;
+}
+
+.playing-card__joker-title {
+  font-size: clamp(7px, 13cqi, 13px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #6d28d9;
+}
+
+/* Dos de carte */
+.playing-card__back {
+  position: absolute;
+  inset: clamp(3px, 6cqi, 6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--card-radius) - 2px);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.09) 0,
+    rgba(255, 255, 255, 0.09) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+  pointer-events: none;
+}
+
+.playing-card__back-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 62%;
+  block-size: 52%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.playing-card__back-emblem {
+  font-size: clamp(10px, 24cqi, 24px);
+  color: #bae6fd;
+  line-height: 1;
+}
+
+.playing-card__compact-suit {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(14px, 42cqi, 26px);
+  line-height: 1;
+  opacity: 0.9;
+}
+
+/* Cartes étroites : alléger les pips multiples pour préserver la lisibilité */
+@container playing-card (inline-size < 56px) {
+  .playing-card__corner--bottom {
+    display: none;
+  }
+
+  .playing-card__pips .playing-card__pip {
+    display: none;
+  }
+
+  .playing-card__compact-suit {
+    display: block;
+  }
+
+  .playing-card__court-label {
+    display: none;
+  }
+
+  .playing-card__joker-title {
+    display: none;
+  }
+}
+
+.playing-card--compact .playing-card__corner--bottom {
+  display: none;
+}
+
+@keyframes playing-card-hint-pulse {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-5px) scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playing-card {
+    transition: none;
+  }
+
+  .playing-card--hint {
+    animation: none;
+  }
+}

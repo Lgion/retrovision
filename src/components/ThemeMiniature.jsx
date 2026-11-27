@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * ThemeMiniature - Renders an authentic, crisp vector miniature representing 
  * a specific visual theme for any RetroVision game.
@@ -437,7 +435,59 @@ export default function ThemeMiniature({
   }
 
   // =========================================================================
-  // 6. FALLBACK FOR OTHER GAMES
+  // 7. FREECELL THEMES
+  // =========================================================================
+  if (g.includes('freecell')) {
+    const fcPalettes = {
+      classic: { bg: '#0a6c29', border: '#064018', slot: 'rgba(255,255,255,0.45)' },
+      dark: { bg: '#0f172a', border: '#334155', slot: 'rgba(148,163,184,0.5)' },
+      emerald: { bg: '#065f46', border: '#d97706', slot: 'rgba(253,224,71,0.65)' },
+      royal: { bg: '#1e3a8a', border: '#38bdf8', slot: 'rgba(147,197,253,0.6)' }
+    };
+    const pal = fcPalettes[t] || fcPalettes.classic;
+    return (
+      <svg viewBox="0 0 80 60" width={width} height={height} style={style} fill="none">
+        <rect x="8" y="6" width="64" height="48" rx="7" fill={pal.bg} stroke={pal.border} strokeWidth="2" />
+        {/* 4 Free cells */}
+        <rect x="13" y="11" width="10" height="13" rx="2" fill="rgba(0,0,0,0.2)" stroke={pal.slot} strokeWidth="0.9" />
+        <rect x="25" y="11" width="10" height="13" rx="2" fill="rgba(0,0,0,0.2)" stroke={pal.slot} strokeWidth="0.9" />
+        <rect x="37" y="11" width="10" height="13" rx="2" fill="rgba(0,0,0,0.2)" stroke={pal.slot} strokeWidth="0.9" />
+        <rect x="49" y="11" width="10" height="13" rx="2" fill="rgba(0,0,0,0.2)" stroke={pal.slot} strokeWidth="0.9" />
+        {/* Sample cards */}
+        <rect x="16" y="29" width="15" height="20" rx="2.5" fill="#FFFEF6" stroke="#CBD5E1" strokeWidth="1" />
+        <text x="23.5" y="42" fill="#DC2626" fontSize="9" fontWeight="bold" textAnchor="middle">♥</text>
+        <rect x="36" y="29" width="15" height="20" rx="2.5" fill="#FFFEF6" stroke="#CBD5E1" strokeWidth="1" />
+        <text x="43.5" y="42" fill="#111827" fontSize="9" fontWeight="bold" textAnchor="middle">♠</text>
+        <rect x="55" y="29" width="12" height="20" rx="2.5" fill="#FFFEF6" stroke="#CBD5E1" strokeWidth="1" />
+        <text x="61" y="42" fill="#DC2626" fontSize="8" fontWeight="bold" textAnchor="middle">♦</text>
+      </svg>
+    );
+  }
+
+  // =========================================================================
+  // 8. LE 8 AMÉRICAIN THEMES (gère le8amricain après suppression d'accent)
+  // =========================================================================
+  if (g.includes('eightamerican') || g.includes('amricain') || g.includes('americain')) {
+    const eaPalettes = {
+      classic: { bg: '#0a5e29', border: '#34d399', accent: '#fde047' },
+      midnight: { bg: '#0f172a', border: '#38bdf8', accent: '#7dd3fc' },
+      royal: { bg: '#5c1018', border: '#f59e0b', accent: '#fde68a' },
+      wood: { bg: '#451a03', border: '#d97706', accent: '#fed7aa' }
+    };
+    const pal = eaPalettes[t] || eaPalettes.classic;
+    return (
+      <svg viewBox="0 0 80 60" width={width} height={height} style={style} fill="none">
+        <rect x="8" y="6" width="64" height="48" rx="7" fill={pal.bg} stroke={pal.border} strokeWidth="2" />
+        <rect x="18" y="16" width="18" height="26" rx="3" fill="#1E3A8A" stroke="rgba(255,255,255,0.5)" strokeWidth="1" />
+        <rect x="42" y="14" width="20" height="28" rx="3" fill="#FFFEF6" stroke={pal.accent} strokeWidth="1.5" />
+        <text x="52" y="33" fill="#0F172A" fontSize="14" fontWeight="900" textAnchor="middle">8</text>
+        <text x="27" y="33" fill="#BAE6FD" fontSize="9" textAnchor="middle">✦</text>
+      </svg>
+    );
+  }
+
+  // =========================================================================
+  // FALLBACK FOR OTHER GAMES
   // =========================================================================
   return (
     <svg viewBox="0 0 80 60" width={width} height={height} style={style} fill="none">

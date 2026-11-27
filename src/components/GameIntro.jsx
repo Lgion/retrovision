@@ -17,6 +17,7 @@ export default function GameIntro({
     icon, 
     colors = ['#8A2BE2', '#4B0082', '#DC143C'], 
     particleType = 'default', 
+    extraSwitches = [],
     onComplete 
 }) {
   const canvasRef = useRef(null);
@@ -765,6 +766,30 @@ export default function GameIntro({
               </span>
             </div>
           )}
+
+          {Array.isArray(extraSwitches) && extraSwitches.map((sw) => {
+            const isOn = Boolean(sw.value);
+            return (
+              <div
+                key={sw.id || sw.label}
+                className="intro-switch-chip"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  sound.playClick();
+                  sw.onChange?.(!isOn);
+                }}
+                title={sw.title || sw.label}
+              >
+                <span className="intro-switch-label">{sw.label}</span>
+                <div className={`retro-switch ${isOn ? 'active' : ''}`}>
+                  <div className="retro-switch-handle" />
+                </div>
+                <span className={`retro-switch-val ${isOn ? 'val-green' : 'val-gray'}`}>
+                  {isOn ? (sw.onLabel || 'OUI') : (sw.offLabel || 'NON')}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
 

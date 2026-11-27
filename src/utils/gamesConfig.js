@@ -5,6 +5,7 @@ import Grid2048 from '../games/Grid2048';
 import JigsawPuzzle from '../games/JigsawPuzzle';
 import UnblockMe from '../games/UnblockMe';
 import FreeCell from '../games/FreeCell';
+import EightAmerican from '../games/EightAmerican';
 import Minesweeper from '../games/Minesweeper';
 import ArrowPuzzle from '../games/ArrowPuzzle';
 import Hangman from '../games/Hangman';
@@ -137,9 +138,24 @@ export const GAMES_CONFIG = {
     name: 'FreeCell',
     aliases: ['Freecell', 'freecell'],
     icon: '🃏',
-    subtitle: 'Cartes & patience',
+    subtitle: 'Cartes & patience (4 modes)',
     color: '#c21807',
-    binaryScore: true
+    binaryScore: true,
+    supportsIntro: true
+  }),
+  eightamerican: defineGame({
+    id: 'eightamerican',
+    component: EightAmerican,
+    name: 'Le 8 Américain',
+    aliases: ['8 Américain', 'Le 8 Américain', '8 americain', 'le 8 americain', 'Crazy Eights', 'eightamerican'],
+    icon: '8️⃣',
+    settingsIcon: '8️⃣',
+    subtitle: 'Cartes, couleurs & tactique',
+    color: '#10b981',
+    binaryScore: true,
+    supportsIntermission: true,
+    supportsIntro: true,
+    intermission: { category: 'oneshot' }
   }),
   mines: defineGame({
     id: 'mines',

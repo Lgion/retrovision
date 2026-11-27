@@ -225,6 +225,15 @@ export default function Dashboard({ onSelectGame, statsUpdated, onOpenIntermissi
       textColor: '#854d0e'
     },
     {
+      id: 'eightamerican_master',
+      title: 'As du 8 Américain',
+      desc: 'Remporter une partie de 8 Américain',
+      icon: '8️⃣',
+      unlocked: (highScores.eightamerican || 0) > 0,
+      color: '#10b981',
+      textColor: '#047857'
+    },
+    {
       id: 'mines',
       title: 'Démineur Expert',
       desc: 'Pacifier une zone minée',
@@ -437,11 +446,20 @@ export default function Dashboard({ onSelectGame, statsUpdated, onOpenIntermissi
     {
       id: 'freecell',
       title: 'FREECELL',
-      desc: 'Le célèbre jeu de cartes solitaire. Ordonnez les suites rouges et noires pour trier le paquet. Sans chronomètre.',
+      desc: 'Le célèbre jeu de cartes solitaire avec 4 cases libres et 4 modes (Zen 32 cartes, Facile, Classique et Expert). Sans chronomètre.',
       highscore: highScores.freecell,
       color: '#eab308',
       textColor: '#854d0e',
       icon: '🃏'
+    },
+    {
+      id: 'eightamerican',
+      title: 'LE 8 AMÉRICAIN',
+      desc: 'Le classique jeu de cartes contre 1 à 3 IA : 8 changeur de couleur, As (+1) et 2 (+2) cumulables, Valet, 10 et option Joker.',
+      highscore: highScores.eightamerican || 0,
+      color: '#10b981',
+      textColor: '#047857',
+      icon: '8️⃣'
     },
     {
       id: 'mines',

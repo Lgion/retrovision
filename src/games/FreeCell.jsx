@@ -1,48 +1,47 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { sound } from '../utils/sound';
+import { haptic } from '../utils/haptics';
 import { getGameConfig, updateGameConfig } from '../utils/config';
+import {
+  isRandomThemeEnabled,
+  setRandomThemeEnabled,
+  pickRandomTheme
+} from '../utils/themeManager';
+import { useRandomTheme } from '../hooks/useRandomTheme';
+import { useConfirm } from '../components/ConfirmContext';
+import { SUITS, RANKS_52 } from '../utils/cards';
+import PlayingCard from '../components/PlayingCard';
 import GameIntro from '../components/GameIntro';
 import GameVictoryOverlay from '../components/GameVictoryOverlay';
 import GameHeader from '../components/GameHeader';
-import FreeCellCollection from './FreeCellCollection';
 import IntermissionHeader from '../components/IntermissionHeader';
-import IntermissionProposal from '../components/IntermissionProposal';
-import { pickRandomTheme } from '../utils/themeManager';
-import { useConfirm } from '../components/ConfirmContext';
-import { shuffleInPlace } from '../utils/commonUtils';
+import FreeCellCollection from './FreeCellCollection';
+import {
+  FREE_CELL_COUNT,
+  FREECELL_MODES,
+  FREECELL_MODE_LIST,
+  applyMove,
+  createInitialBoard,
+  findHintMove,
+  findQuickMoveForCard,
+  findSafeAutoFoundationMove,
+  getFoundationTotal,
+  getFreeCellMode,
+  isGameWon,
+  isSelectableInCascade,
+  mapIntermissionDifficultyToMode
+} from './freecell/engine';
+import { createVerifiedDeal } from './freecell/solver';
+import './FreeCell.css';
 
-const SUITS = [
-  { id: '♥', color: '#c21807' },
-  { id: '♦', color: '#c21807' },
-  { id: '♣', color: '#1a1a1a' },
-  { id: '♠', color: '#1a1a1a' }
-];
-
-const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-
-// Helper to create a shuffled deck
-const createDeck = () => {
-  let deck = [];
-  for (let s of SUITS) {
-    for (let i = 0; i < RANKS.length; i++) {
-      deck.push({
-        id: `${RANKS[i]}${s.id}`,
-        suit: s.id,
-        color: s.color,
-        rankLabel: RANKS[i],
-        rankValue: i + 1
-      });
-    }
-  }
-  return shuffleInPlace(deck);
-};
+const VALID_THEMES = new Set(['classic', 'dark', 'emerald', 'royal']);
 
 export default function FreeCell({
   onBack,
   onScoreSave,
   onLaunchIntermission,
-  isIntermission,
-  intermissionDifficulty,
+  isIntermission = false,
+  intermissionDifficulty = 'facile',
   onIntermissionComplete,
   onIntermissionRequest,
   replaySameIntermission,
@@ -51,73 +50,152 @@ export default function FreeCell({
   onSelectUpcomingIntermission,
   onShuffleUpcomingIntermission,
   intermissionConfig,
-  intermissionGames
+  intermissionGames,
+  skipIntro = false
 }) {
   const confirm = useConfirm();
-  const [showIntro, setShowIntro] = useState(true);
-  const [gameState, setGameState] = useState(isIntermission ? 'playing' : 'menu'); // 'menu' | 'playing'
-  const containerRef = useRef(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const lastTap = useRef({ time: 0, cardId: null });
+  const randomThemeActive = useRandomTheme('freecell');
+  const lastTapRef = useRef({ time: 0, cardId: null });
+
+  const [showIntro, setShowIntro] = useState(!skipIntro && !isIntermission);
+  const [gameState, setGameState] = useState(isIntermission ? 'playing' : 'menu');
   const [showCollection, setShowCollection] = useState(false);
-  const [customizations, setCustomizations] = useState(() => getGameConfig('freecell', 'customizations', { difficulty: 'moyen', theme: 'classic' }));
 
-  const getNumFreeCells = () => {
-    let diff = customizations.difficulty || 'moyen';
+  const [customizations, setCustomizations] = useState(() => {
+    const saved = getGameConfig('freecell', 'customizations', {
+      difficulty: 'moyen',
+      theme: 'classic',
+      autoFoundation: true
+    });
+    const modeId = saved?.difficulty && FREECELL_MODES[saved.difficulty] ? saved.difficulty : 'moyen';
+    const theme = VALID_THEMES.has(saved?.theme) ? saved.theme : 'classic';
+    const autoFoundation = saved?.autoFoundation !== undefined ? Boolean(saved.autoFoundation) : true;
+    return { difficulty: modeId, theme, autoFoundation };
+  });
+
+  const activeModeId = isIntermission
+    ? mapIntermissionDifficultyToMode(intermissionDifficulty)
+    : customizations.difficulty;
+  const activeMode = getFreeCellMode(activeModeId);
+  const effectiveAutoFoundation = activeMode.allowAutoFoundation && customizations.autoFoundation;
+
+  const [board, setBoard] = useState(() => {
     if (isIntermission) {
-      diff = intermissionDifficulty || 'facile';
+      const { cascades } = createVerifiedDeal(activeModeId);
+      return createInitialBoard(activeModeId, cascades);
     }
-    if (diff === 'facile') return 4;
-    if (diff === 'moyen') return 3;
-    if (diff === 'difficile') return 2;
-    return 4;
-  };
-  const numFreeCells = getNumFreeCells();
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (containerRef.current) {
-        setIsMobile(containerRef.current.clientWidth < 768);
-      } else {
-        setIsMobile(window.innerWidth < 768);
-      }
+    return {
+      cascades: Array.from({ length: 8 }, () => []),
+      freeCells: Array(FREE_CELL_COUNT).fill(null),
+      foundations: { '♥': 0, '♦': 0, '♣': 0, '♠': 0 }
     };
+  });
 
-    const target = containerRef.current;
-    let resizeObserver;
-    if (target) {
-      resizeObserver = new ResizeObserver(() => {
-        handleResize();
-      });
-      resizeObserver.observe(target);
-    }
-
-    window.addEventListener('resize', handleResize);
-    handleResize();
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      if (resizeObserver && target) {
-        resizeObserver.unobserve(target);
-      }
-    };
-  }, []);
-
-  // Board State
-  const [cascades, setCascades] = useState(Array(8).fill([]));
-  const [freeCells, setFreeCells] = useState(Array(numFreeCells).fill(null));
-  const [foundations, setFoundations] = useState({ '♥': 0, '♦': 0, '♣': 0, '♠': 0 }); // Stores max rank
-
-  const [selectedCardInfo, setSelectedCardInfo] = useState(null); // { locType: 'cascade'|'freecell', index: number }
+  const [selectedSource, setSelectedSource] = useState(null);
+  const [hintMove, setHintMove] = useState(null);
+  const [statusMessage, setStatusMessage] = useState(() =>
+    isIntermission
+      ? `${activeMode.icon} Mode ${activeMode.fullName} — 4 cases libres disponibles.`
+      : ''
+  );
   const [history, setHistory] = useState([]);
   const [moves, setMoves] = useState(0);
   const [victoryPhase, setVictoryPhase] = useState(0);
 
+  const persistCustomizations = useCallback((patch) => {
+    setCustomizations((prev) => {
+      const next = { ...prev, ...patch };
+      updateGameConfig('freecell', 'customizations', next);
+      return next;
+    });
+  }, []);
+
+  const triggerVictory = useCallback(
+    (finalMoves) => {
+      if (victoryPhase !== 0) return;
+      sound.stopBGM();
+      haptic.success();
+      if (isIntermission && replaySameIntermission) {
+        onToggleReplaySameIntermission?.(false);
+        return;
+      }
+      setVictoryPhase(1);
+      onScoreSave?.('FreeCell', Math.max(1000 - finalMoves * 5, 100));
+    },
+    [victoryPhase, isIntermission, replaySameIntermission, onToggleReplaySameIntermission, onScoreSave]
+  );
+
+  const startNewGame = (modeOverride = null) => {
+    const targetModeId = modeOverride || activeModeId;
+    const targetMode = getFreeCellMode(targetModeId);
+
+    sound.playClick();
+    if (isRandomThemeEnabled('freecell')) {
+      setCustomizations((prev) => {
+        const next = { ...prev, theme: pickRandomTheme('freecell', prev.theme) };
+        updateGameConfig('freecell', 'customizations', next);
+        return next;
+      });
+    }
+
+    const { cascades } = createVerifiedDeal(targetModeId);
+    const nextBoard = createInitialBoard(targetModeId, cascades);
+
+    setBoard(nextBoard);
+    setSelectedSource(null);
+    setHintMove(null);
+    setHistory([]);
+    setMoves(0);
+    setVictoryPhase(0);
+    setStatusMessage(
+      `${targetMode.icon} Mode ${targetMode.fullName} — 4 cases libres disponibles.`
+    );
+    setGameState('playing');
+    sound.startBGM();
+  };
+
+  // Rejouer automatiquement la même entracte si l'option est active
+  useEffect(() => {
+    if (
+      isIntermission &&
+      replaySameIntermission &&
+      gameState === 'playing' &&
+      moves > 0 &&
+      isGameWon(board.foundations, activeModeId)
+    ) {
+      onToggleReplaySameIntermission?.(false);
+      const timer = setTimeout(() => {
+        const targetMode = getFreeCellMode(activeModeId);
+        const { cascades } = createVerifiedDeal(activeModeId);
+        setBoard(createInitialBoard(activeModeId, cascades));
+        setSelectedSource(null);
+        setHintMove(null);
+        setHistory([]);
+        setMoves(0);
+        setVictoryPhase(0);
+        setStatusMessage(
+          `${targetMode.icon} Mode ${targetMode.fullName} — 4 cases libres disponibles.`
+        );
+        sound.startBGM();
+      }, 900);
+      return () => clearTimeout(timer);
+    }
+  }, [
+    isIntermission,
+    replaySameIntermission,
+    gameState,
+    moves,
+    board.foundations,
+    activeModeId,
+    onToggleReplaySameIntermission
+  ]);
+
+  // Protection contre la fermeture accidentelle
   useEffect(() => {
     const handleBeforeUnload = (e) => {
       if (gameState === 'playing' && victoryPhase === 0 && moves > 0) {
         e.preventDefault();
-        e.returnValue = "Voulez-vous vraiment quitter ?";
+        e.returnValue = 'Voulez-vous vraiment quitter ?';
         return e.returnValue;
       }
     };
@@ -125,14 +203,37 @@ export default function FreeCell({
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [gameState, victoryPhase, moves]);
 
+  // Auto-montée sûre vers les fondations (enchaînement fluide sans polluer l'historique Annuler)
+  useEffect(() => {
+    if (gameState !== 'playing' || victoryPhase !== 0 || !effectiveAutoFoundation) return;
+    if (isGameWon(board.foundations, activeModeId)) return;
+
+    const autoMove = findSafeAutoFoundationMove(board, activeModeId);
+    if (!autoMove) return;
+
+    const timer = setTimeout(() => {
+      const res = applyMove(board, autoMove.src, autoMove.dest, activeModeId);
+      if (!res.moved) return;
+      setBoard(res.board);
+      setSelectedSource(null);
+      setHintMove(null);
+      sound.playTubeComplete();
+      if (isGameWon(res.board.foundations, activeModeId)) {
+        triggerVictory(moves);
+      }
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [board, gameState, victoryPhase, effectiveAutoFoundation, activeModeId, moves, triggerVictory]);
+
   const handleBackWithConfirm = async () => {
     if (gameState === 'playing' && victoryPhase === 0 && moves > 0) {
       const ok = await confirm({
-        title: "Quitter FreeCell ?",
-        message: "Voulez-vous vraiment quitter la partie en cours ?",
-        confirmText: "Oui, quitter",
-        cancelText: "Continuer à jouer",
-        confirmVariant: "danger"
+        title: 'Quitter FreeCell ?',
+        message: 'Voulez-vous vraiment quitter la partie en cours ?',
+        confirmText: 'Oui, quitter',
+        cancelText: 'Continuer à jouer',
+        confirmVariant: 'danger'
       });
       if (ok) {
         sound.stopBGM();
@@ -144,797 +245,558 @@ export default function FreeCell({
     }
   };
 
-  const startNewGame = () => {
-    sound.playClick();
-    const deck = createDeck();
-    const newCascades = Array(8).fill().map(() => []);
-
-    // Distribute 52 cards: first 4 get 7 cards, last 4 get 6
-    let c = 0;
-    while (deck.length > 0) {
-      newCascades[c].push(deck.pop());
-      c = (c + 1) % 8;
-    }
-
-    setCascades(newCascades);
-    setFreeCells(Array(getNumFreeCells()).fill(null));
-    setFoundations({ '♥': 0, '♦': 0, '♣': 0, '♠': 0 });
-    setSelectedCardInfo(null);
-    setHistory([]);
-    setMoves(0);
-    setVictoryPhase(0);
-    setGameState('playing');
-    sound.startBGM();
-  };
-  
-  // Auto-start for intermission
-  useEffect(() => {
-    if (isIntermission && gameState === 'playing' && history.length === 0) {
-      startNewGame();
-    }
-  }, [isIntermission]);
-
-  const saveStateToHistory = () => {
-    setHistory(prev => [...prev, JSON.stringify({ cascades, freeCells, foundations })]);
-  };
-
-  const undoMove = () => {
-    if (history.length === 0 || victoryPhase !== 0) return;
-    sound.playClick();
-    const lastStateStr = history[history.length - 1];
-    const lastState = JSON.parse(lastStateStr);
-
-    setCascades(lastState.cascades);
-    setFreeCells(lastState.freeCells);
-    setFoundations(lastState.foundations);
-
-    setHistory(prev => prev.slice(0, -1));
-    setMoves(m => Math.max(0, m - 1));
-    setSelectedCardInfo(null);
-  };
-
-  // Check if a card can be placed on a foundation
-  const canGoToFoundation = (card) => {
-    return foundations[card.suit] === card.rankValue - 1;
-  };
-
-  // Check if a card can be placed on a cascade tail
-  const canGoToCascade = (card, targetTailCard) => {
-    if (!targetTailCard) return true; // Empty cascade
-    return targetTailCard.color !== card.color && targetTailCard.rankValue === card.rankValue + 1;
-  };
-
-  const executeMove = (srcType, srcIdx, destType, destIdx) => {
-    const card = srcType === 'cascade' ? cascades[srcIdx][cascades[srcIdx].length - 1] : freeCells[srcIdx];
-    if (!card) return false;
-
-    let validMove = false;
-    const nextCascades = [...cascades.map(c => [...c])];
-    const nextFreeCells = [...freeCells];
-    const nextFoundations = { ...foundations };
-
-    if (destType === 'freecell') {
-      if (!nextFreeCells[destIdx]) {
-        validMove = true;
-        nextFreeCells[destIdx] = card;
+  const executeMove = useCallback(
+    (src, dest) => {
+      const res = applyMove(board, src, dest, activeModeId);
+      if (!res.moved) {
+        sound.playShake();
+        haptic.warning();
+        setSelectedSource(null);
+        return false;
       }
-    } else if (destType === 'foundation') {
-      const suit = destIdx;
-      if (card.suit === suit && canGoToFoundation(card)) {
-        validMove = true;
-        nextFoundations[suit] = card.rankValue;
-      }
-    } else if (destType === 'cascade') {
-      const targetTail = nextCascades[destIdx].length > 0 ? nextCascades[destIdx][nextCascades[destIdx].length - 1] : null;
-      if (canGoToCascade(card, targetTail)) {
-        validMove = true;
-        nextCascades[destIdx].push(card);
-      }
-    }
 
-    if (validMove) {
-      saveStateToHistory();
+      const nextMoves = moves + 1;
+      setHistory((prev) => [...prev, JSON.stringify(board)]);
+      setBoard(res.board);
+      setMoves(nextMoves);
+      setSelectedSource(null);
+      setHintMove(null);
 
-      // Remove from source
-      if (srcType === 'cascade') nextCascades[srcIdx].pop();
-      if (srcType === 'freecell') nextFreeCells[srcIdx] = null;
-
-      setCascades(nextCascades);
-      setFreeCells(nextFreeCells);
-      setFoundations(nextFoundations);
-      setMoves(m => m + 1);
-      setSelectedCardInfo(null);
-
-      if (destType === 'foundation') {
+      if (res.movedToFoundation) {
         sound.playTubeComplete();
       } else {
         sound.playBallDrop();
       }
 
-      checkWin(nextFoundations);
+      if (isGameWon(res.board.foundations, activeModeId)) {
+        triggerVictory(nextMoves);
+      }
       return true;
+    },
+    [board, moves, activeModeId, triggerVictory]
+  );
+
+  const undoMove = () => {
+    if (history.length === 0 || victoryPhase !== 0) return;
+    sound.playClick();
+    const lastState = JSON.parse(history[history.length - 1]);
+    setBoard(lastState);
+    setHistory((prev) => prev.slice(0, -1));
+    setMoves((m) => Math.max(0, m - 1));
+    setSelectedSource(null);
+    setHintMove(null);
+  };
+
+  const handleRequestHint = () => {
+    if (!activeMode.allowHint || victoryPhase !== 0) return;
+    const found = findHintMove(board, activeModeId);
+    if (found) {
+      sound.playPowerup();
+      setHintMove(found);
+      setSelectedSource(null);
+      setStatusMessage('💡 Un coup conseillé est mis en évidence sur le plateau.');
     } else {
       sound.playShake();
-      setSelectedCardInfo(null);
-      return false;
+      setStatusMessage('Aucun coup évident détecté — essayez d’annuler un coup.');
     }
   };
 
-  const handleCardClick = (locType, index) => {
+  const handleQuickMove = (src) => {
+    if (victoryPhase !== 0) return;
+    const dest = findQuickMoveForCard(board, src, activeModeId);
+    if (dest) {
+      executeMove(src, dest);
+    } else {
+      sound.playShake();
+    }
+  };
+
+  const handleSlotOrCardClick = (locType, index, cardIndex = undefined) => {
     if (victoryPhase !== 0) return;
 
-    // Selection
-    if (!selectedCardInfo) {
-      let card = null;
-      if (locType === 'cascade' && cascades[index].length > 0) {
-        card = cascades[index][cascades[index].length - 1]; // Can only select tail
-      } else if (locType === 'freecell' && freeCells[index]) {
-        card = freeCells[index];
-      }
-
-      if (card) {
+    if (!selectedSource) {
+      if (locType === 'freecell' && board.freeCells[index]) {
         sound.playClick();
-        setSelectedCardInfo({ locType, index });
+        setSelectedSource({ locType: 'freecell', index });
+        setHintMove(null);
+      } else if (locType === 'cascade' && board.cascades[index].length > 0) {
+        const targetIdx = cardIndex !== undefined ? cardIndex : board.cascades[index].length - 1;
+        if (isSelectableInCascade(board, index, targetIdx, activeModeId)) {
+          sound.playClick();
+          setSelectedSource({ locType: 'cascade', index, cardIndex: targetIdx });
+          setHintMove(null);
+        } else {
+          sound.playShake();
+        }
       }
       return;
     }
 
-    // Deselection (clicking same card)
-    if (selectedCardInfo.locType === locType && selectedCardInfo.index === index) {
+    // Désélection si même carte cliquée
+    if (
+      selectedSource.locType === locType &&
+      selectedSource.index === index &&
+      (locType !== 'cascade' || selectedSource.cardIndex === cardIndex)
+    ) {
       sound.playClick();
-      setSelectedCardInfo(null);
+      setSelectedSource(null);
       return;
     }
 
-    // Moving
-    executeMove(selectedCardInfo.locType, selectedCardInfo.index, locType, index);
+    // Sinon tenter le déplacement vers la destination cliquée
+    executeMove(selectedSource, { locType, index });
   };
 
-  const handleCardDoubleClick = (card) => {
-    if (victoryPhase !== 0) return;
+  const handleCardInteract = (e, card, locType, index, cardIndex = undefined) => {
+    e.stopPropagation();
+    const now = e.timeStamp;
+    const isTail = locType === 'freecell' ||
+      (locType === 'cascade' && cardIndex === board.cascades[index].length - 1);
 
-    let srcType = null;
-    let srcIdx = -1;
-
-    // Locate the card
-    for (let i = 0; i < 8; i++) {
-      const c = cascades[i];
-      if (c.length > 0 && c[c.length - 1].id === card.id) {
-        srcType = 'cascade';
-        srcIdx = i;
-        break;
-      }
-    }
-    if (srcType === null) {
-      for (let i = 0; i < numFreeCells; i++) {
-        if (freeCells[i] && freeCells[i].id === card.id) {
-          srcType = 'freecell';
-          srcIdx = i;
-          break;
-        }
-      }
+    if (
+      isTail &&
+      now - lastTapRef.current.time < 420 &&
+      lastTapRef.current.cardId === card.id
+    ) {
+      lastTapRef.current = { time: 0, cardId: null };
+      handleQuickMove({ locType, index, cardIndex });
+      return;
     }
 
-    if (srcType === null) return; // Not a movable card
-
-    // Try destinations in priority order:
-    // 1. Foundation
-    if (canGoToFoundation(card)) {
-      if (executeMove(srcType, srcIdx, 'foundation', card.suit)) return;
-    }
-
-    // 2. Existing cascades (on top of matching card)
-    for (let i = 0; i < 8; i++) {
-      const c = cascades[i];
-      if (c.length > 0) {
-        const tailCard = c[c.length - 1];
-        if (canGoToCascade(card, tailCard)) {
-          if (executeMove(srcType, srcIdx, 'cascade', i)) return;
-        }
-      }
-    }
-
-    // 3. Empty cascades
-    for (let i = 0; i < 8; i++) {
-      if (cascades[i].length === 0) {
-        if (executeMove(srcType, srcIdx, 'cascade', i)) return;
-      }
-    }
-
-    // 4. Empty freecells
-    for (let i = 0; i < numFreeCells; i++) {
-      if (freeCells[i] === null) {
-        if (executeMove(srcType, srcIdx, 'freecell', i)) return;
-      }
-    }
-
-    // If no valid place was found, trigger error shake
-    sound.playShake();
+    lastTapRef.current = { time: now, cardId: card.id };
+    handleSlotOrCardClick(locType, index, cardIndex);
   };
 
-  const handleDragStart = (e, locType, index) => {
+  const handleDragStart = (e, locType, index, cardIndex = undefined) => {
     if (victoryPhase !== 0) return;
-    e.dataTransfer.setData('application/json', JSON.stringify({ locType, index }));
-    setSelectedCardInfo({ locType, index });
+    if (locType === 'cascade' && !isSelectableInCascade(board, index, cardIndex, activeModeId)) {
+      e.preventDefault();
+      return;
+    }
+    const payload = { locType, index, cardIndex };
+    e.dataTransfer.setData('application/json', JSON.stringify(payload));
+    setSelectedSource(payload);
+    setHintMove(null);
   };
 
   const handleDrop = (e, destType, destIdx) => {
     e.preventDefault();
     e.stopPropagation();
     if (victoryPhase !== 0) return;
-
     try {
-      const dataStr = e.dataTransfer.getData('application/json');
-      if (!dataStr) return;
-      const { locType: srcType, index: srcIdx } = JSON.parse(dataStr);
-      executeMove(srcType, srcIdx, destType, destIdx);
-    } catch (err) {
-      console.error(err);
+      const raw = e.dataTransfer.getData('application/json');
+      if (!raw) return;
+      const src = JSON.parse(raw);
+      executeMove(src, { locType: destType, index: destIdx });
+    } catch {
+      setSelectedSource(null);
     }
   };
 
-  const checkWin = (currentFoundations) => {
-    if (Object.values(currentFoundations).every(v => v === 13)) {
-      if (victoryPhase === 0) {
-        sound.stopBGM();
-        if (isIntermission && replaySameIntermission) {
-          if (onToggleReplaySameIntermission) onToggleReplaySameIntermission(false);
-          setTimeout(() => startNewGame(), 1000);
-          return;
-        }
-        setVictoryPhase(1);
-        if (onScoreSave) {
-          onScoreSave('FreeCell', Math.max(1000 - moves * 5, 100));
-        }
-      }
+  const handleChangeTheme = () => {
+    const nextTheme = pickRandomTheme('freecell', customizations.theme);
+    persistCustomizations({ theme: nextTheme });
+    sound.playPowerup?.();
+  };
+
+  const isSourceHinted = (locType, index, cardIndex = undefined) => {
+    if (!hintMove) return false;
+    if (hintMove.src.locType !== locType || hintMove.src.index !== index) return false;
+    if (locType === 'cascade' && cardIndex !== undefined) {
+      return cardIndex >= hintMove.src.cardIndex;
     }
+    return true;
   };
 
-  // --- DIMENSIONS & THEME CONFIGURATION ---
-  const theme = isMobile ? {
-    cardWidth: '85px',
-    cardHeight: '110px',
-    emojiSize: '35px',
-    pipAceSize: '35px',
-    pipNormalSize: '35px',
-    cornerRankSize: '30px',
-    cornerSuitSize: '14px',
-    emptySlotSize: '35px',
-    titleSize: '20px',
-    statusSize: '16px',
-    undoSize: '16px',
-    verticalSpacing: 20
-  } : {
-    cardWidth: '105px',
-    cardHeight: '115px',
-    emojiSize: '40px',
-    pipAceSize: '32px',
-    pipNormalSize: '40px',
-    cornerRankSize: '30px',
-    cornerSuitSize: '14px',
-    emptySlotSize: '40px',
-    titleSize: '24px',
-    statusSize: '18px',
-    undoSize: '18px',
-    verticalSpacing: 35
-  };
-
-  const verticalSpacing = theme.verticalSpacing;
-
-  // RENDERERS
-  const renderCard = (card, isSelected, onClickCallback, locType, index, isTail) => {
-    if (!card) return null;
-
-    const renderCenter = () => {
-      const { rankLabel, suit, color } = card;
-
-      if (['J', 'Q', 'K'].includes(rankLabel)) {
-        let emoji = '⚔️';
-        if (rankLabel === 'Q') emoji = '👸';
-        if (rankLabel === 'K') emoji = '🤴';
-        return (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: 0.85, width: '100%', height: '100%' }}>
-            <div style={{ fontSize: theme.emojiSize, lineHeight: 1 }}>{emoji}</div>
-            {!isMobile && (
-              <div style={{ fontSize: '14px', fontWeight: 'bold', color, marginTop: '4px' }}>{rankLabel}</div>
-            )}
-          </div>
-        );
-      }
-
-      let positions = [];
-      const val = parseInt(rankLabel, 10);
-      if (rankLabel === 'A') {
-        positions = [{ x: 50, y: 50 }];
-      } else if (val === 2) {
-        positions = [{ x: 50, y: 20 }, { x: 50, y: 80 }];
-      } else if (val === 3) {
-        positions = [{ x: 50, y: 20 }, { x: 50, y: 50 }, { x: 50, y: 80 }];
-      } else if (val === 4) {
-        positions = [
-          { x: 30, y: 20 }, { x: 70, y: 20 },
-          { x: 30, y: 80 }, { x: 70, y: 80 }
-        ];
-      } else if (val === 5) {
-        positions = [
-          { x: 30, y: 20 }, { x: 70, y: 20 },
-          { x: 50, y: 50 },
-          { x: 30, y: 80 }, { x: 70, y: 80 }
-        ];
-      } else if (val === 6) {
-        positions = [
-          { x: 30, y: 20 }, { x: 70, y: 20 },
-          { x: 30, y: 50 }, { x: 70, y: 50 },
-          { x: 30, y: 80 }, { x: 70, y: 80 }
-        ];
-      } else if (val === 7) {
-        positions = [
-          { x: 30, y: 20 }, { x: 70, y: 20 },
-          { x: 30, y: 50 }, { x: 70, y: 50 },
-          { x: 50, y: 35 },
-          { x: 30, y: 80 }, { x: 70, y: 80 }
-        ];
-      } else if (val === 8) {
-        positions = [
-          { x: 30, y: 20 }, { x: 70, y: 20 },
-          { x: 30, y: 50 }, { x: 70, y: 50 },
-          { x: 50, y: 35 }, { x: 50, y: 65 },
-          { x: 30, y: 80 }, { x: 70, y: 80 }
-        ];
-      } else if (val === 9) {
-        positions = [
-          { x: 30, y: 20 }, { x: 70, y: 20 },
-          { x: 30, y: 40 }, { x: 70, y: 40 },
-          { x: 50, y: 50 },
-          { x: 30, y: 60 }, { x: 70, y: 60 },
-          { x: 30, y: 80 }, { x: 70, y: 80 }
-        ];
-      } else if (val === 10) {
-        positions = [
-          { x: 30, y: 20 }, { x: 70, y: 20 },
-          { x: 30, y: 40 }, { x: 70, y: 40 },
-          { x: 50, y: 30 }, { x: 50, y: 70 },
-          { x: 30, y: 60 }, { x: 70, y: 60 },
-          { x: 30, y: 80 }, { x: 70, y: 80 }
-        ];
-      }
-
-      return (
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, pointerEvents: 'none' }}>
-          {positions.map((pos, idx) => {
-            const shouldRotate = pos.y > 50;
-            const isAce = rankLabel === 'A';
-            return (
-              <div
-                key={idx}
-                style={{
-                  position: 'absolute',
-                  left: `${pos.x}%`,
-                  top: `${pos.y}%`,
-                  transform: `translate(-50%, -50%) ${shouldRotate ? 'rotate(180deg)' : ''}`,
-                  color,
-                  fontSize: isAce ? theme.pipAceSize : theme.pipNormalSize,
-                  opacity: 0.8,
-                  lineHeight: 1
-                }}
-              >
-                {suit}
-              </div>
-            );
-          })}
-        </div>
-      );
-    };
-
-    const isDraggable = (locType === 'freecell') || (locType === 'cascade' && isTail);
-
-    return (
-      <div
-        onClick={(e) => {
-          e.stopPropagation();
-          const now = Date.now();
-          const DOUBLE_PRESS_DELAY = 500;
-          if (now - lastTap.current.time < DOUBLE_PRESS_DELAY && lastTap.current.cardId === card.id) {
-            handleCardDoubleClick(card);
-          } else {
-            lastTap.current = { time: now, cardId: card.id };
-            onClickCallback(e);
-          }
-        }}
-        onDoubleClick={(e) => {
-          e.stopPropagation();
-          handleCardDoubleClick(card);
-        }}
-        draggable={isDraggable}
-        onDragStart={(e) => handleDragStart(e, locType, index)}
-        onDragEnd={() => setSelectedCardInfo(null)}
-        onDragOver={(e) => {
-          // Accept drops if it's a foundation card or tail card of a cascade
-          if (locType === 'foundation' || (locType === 'cascade' && isTail)) {
-            e.preventDefault();
-          }
-        }}
-        onDrop={(e) => handleDrop(e, locType, index)}
-        translate="no"
-        className="notranslate"
-        style={{
-          width: theme.cardWidth,
-          height: theme.cardHeight,
-          background: '#FFFEF5', borderRadius: isMobile ? '4px' : '6px',
-          border: isSelected ? (isMobile ? '2.5px solid #F59E0B' : '3px solid #F59E0B') : '1px solid #94a3b8',
-          boxShadow: isSelected ? '0 0 10px rgba(245, 158, 11, 0.8), 0 3px 6px rgba(0,0,0,0.5)' : '0 1px 2px rgba(0,0,0,0.4)',
-          display: 'flex', flexDirection: 'column',
-          boxSizing: 'border-box', cursor: isDraggable ? 'grab' : 'pointer',
-          transform: isSelected ? (isMobile ? 'translateY(-5px)' : 'translateY(-10px)') : 'translateY(0)',
-          transition: 'all 0.15s cubic-bezier(0.25, 0.8, 0.25, 1)',
-          position: 'relative', zIndex: isSelected ? 10 : 1
-        }}
-      >
-
-        <div style={{ position: 'absolute', top: isMobile ? '2px' : '4px', left: isMobile ? '3px' : '6px', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-          <div style={{ color: card.color, background: "white", padding: "0 3px", zIndex: 1, fontSize: theme.cornerRankSize, fontWeight: 'bold' }}>{card.rankLabel}</div>
-          <div style={{ color: card.color, fontSize: theme.cornerSuitSize, marginTop: isMobile ? '-2px' : '0' }}>{card.suit}</div>
-        </div>
-        <div style={{ position: 'absolute', bottom: isMobile ? '2px' : '4px', right: isMobile ? '3px' : '6px', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1, transform: 'rotate(180deg)' }}>
-          <div style={{ color: card.color, fontSize: theme.cornerRankSize, fontWeight: 'bold' }}>{card.rankLabel}</div>
-          <div style={{ color: card.color, fontSize: theme.cornerSuitSize, marginTop: isMobile ? '-2px' : '0' }}>{card.suit}</div>
-        </div>
-        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
-          {renderCenter()}
-        </div>
-      </div>
-    );
-  };
-
-  const renderEmptySlot = (onClick, content = '', destType, destIdx) => (
-    <div
-      onClick={(e) => { e.stopPropagation(); onClick(e); }}
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => handleDrop(e, destType, destIdx)}
-      style={{
-        width: theme.cardWidth, height: theme.cardHeight, borderRadius: isMobile ? '4px' : '6px',
-        border: '2.5px solid rgba(255,255,255,0.4)',
-        display: 'flex', justifyContent: 'center', alignItems: 'center',
-        color: 'rgba(255,255,255,0.2)', fontSize: theme.emptySlotSize, cursor: 'pointer',
-        boxSizing: 'border-box', background: 'rgba(0,0,0,0.1)'
-      }}
-    >
-      {content}
-    </div>
-  );
-
-  // Dynamic Inline Styles
-  const containerStyle = {
-    display: 'flex', flexDirection: 'column', width: '100%', maxWidth: '1000px',
-    background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(10px)',
-    borderRadius: isMobile ? '8px' : '16px',
-    padding: isMobile ? '8px' : '20px',
-    boxSizing: 'border-box',
-    margin: '0 auto', minHeight: '100%', position: 'relative', overflowX: 'hidden'
-  };
-
-  const headerStyle = {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-    marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '15px',
-    gap: '10px'
-  };
-
-  const backBtnStyle = {
-    padding: isMobile ? '6px 10px' : '8px 16px',
-    fontSize: isMobile ? '12px' : '14px',
-    whiteSpace: 'nowrap',
-    flexShrink: 0
-  };
-
-  const titleStyle = {
-    fontFamily: 'Orbitron, sans-serif', fontSize: theme.titleSize, color: '#fff',
-    letterSpacing: '1px', fontWeight: 'bold', textAlign: 'center', flexGrow: 1,
-    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 5px'
-  };
-
-  const menuStyle = { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexGrow: 1 };
-
-  const gameplayContainerStyle = { display: 'flex', flexDirection: 'column', alignItems: 'center', flexGrow: 1, width: '100%' };
-
-  const statusRowStyle = {
-    width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-    marginBottom: '15px', fontSize: theme.statusSize, padding: '0 10px', boxSizing: 'border-box'
-  };
-
-  const getThemeColors = () => {
-    switch (customizations.theme) {
-      case 'dark':
-        return { bg: '#1e293b', border: '#0f172a', innerShadow: 'inset 0 0 50px rgba(0,0,0,0.8)' };
-      case 'royal':
-        return { bg: '#991b1b', border: '#7f1d1d', innerShadow: 'inset 0 0 50px rgba(0,0,0,0.6)' };
-      default:
-        return { bg: '#0a6c29', border: '#064018', innerShadow: 'inset 0 0 50px rgba(0,0,0,0.5)' };
-    }
-  };
-  const boardColors = getThemeColors();
-
-  const boardWrapperStyle = {
-    width: '100%', background: boardColors.bg, // Dynamic background
-    borderRadius: '12px', padding: isMobile ? '6px' : '20px', boxSizing: 'border-box',
-    boxShadow: `${boardColors.innerShadow}, 0 10px 30px rgba(0,0,0,0.6)`,
-    border: isMobile ? `3px solid ${boardColors.border}` : `6px solid ${boardColors.border}`,
-    minHeight: isMobile ? '380px' : '550px',
-    overflowX: 'hidden',
-    flexGrow: 1,
-    display: 'flex',
-    flexDirection: 'column'
-  };
-
-  const topRowStyle = {
-    display: 'flex',
-    flexDirection: isMobile ? 'column' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: isMobile ? '15px' : '30px',
-    gap: isMobile ? '10px' : '12px',
-    width: '100%'
-  };
-
-  const slotsGroupStyle = {
-    display: 'flex',
-    gap: isMobile ? '4px' : '12px',
-    justifyContent: 'center',
-    width: isMobile ? '100%' : 'auto'
-  };
-
-  const cascadesContainerStyle = {
-    display: 'flex',
-    justifyContent: isMobile ? 'space-around' : 'space-between',
-    paddingTop: '10px',
-    width: '100%',
-    gap: isMobile ? '10px' : '0',
-    // flexGrow: 1,
-    flexWrap: isMobile ? 'wrap' : 'nowrap'
-  };
-
-  const cascadeColStyle = {
-    display: 'flex', flexDirection: 'column', alignItems: 'center',
-    position: 'relative',
-    width: isMobile ? 'calc(25% - 10px)' : theme.cardWidth,
-    minHeight: theme.cardHeight
+  const isDestHinted = (locType, index) => {
+    if (!hintMove) return false;
+    return hintMove.dest.locType === locType && hintMove.dest.index === index;
   };
 
   if (showCollection) {
     return (
       <FreeCellCollection
-        onClose={() => {
-          setShowCollection(false);
-          startNewGame();
-        }}
+        onClose={() => setShowCollection(false)}
         currentSelections={customizations}
         onSelect={(category, id) => {
-          setCustomizations(prev => {
-            const next = { ...prev, [category]: id };
-            updateGameConfig('freecell', 'customizations', next);
-            return next;
-          });
+          persistCustomizations({ [category]: id });
           setShowCollection(false);
+          if (category === 'difficulty' && gameState === 'playing') {
+            startNewGame(id);
+          }
         }}
       />
     );
   }
 
+  const totalFoundations = getFoundationTotal(board.foundations);
+  const progressRatio = victoryPhase > 0 ? 1 : totalFoundations / activeMode.totalCards;
+  const themeClass = `freecell--theme-${VALID_THEMES.has(customizations.theme) ? customizations.theme : 'classic'}`;
+
   return (
     <>
-      {showIntro && !isIntermission && <GameIntro
-        gameName="FREECELL"
-        icon="🃏"
-        colors={['#c21807', '#1a1a1a', '#ffffff']}
-        particleType="cards"
-        onComplete={() => setShowIntro(false)}
-      />}
-      <div ref={containerRef} style={containerStyle}>
+      {showIntro && !isIntermission && (
+        <GameIntro
+          gameName="FREECELL"
+          icon="🃏"
+          colors={['#c21807', '#1a1a1a', '#ffffff']}
+          particleType="cards"
+          onComplete={(isRand) => {
+            setShowIntro(false);
+            const activeRand = isRand || isRandomThemeEnabled('freecell');
+            setRandomThemeEnabled('freecell', activeRand);
+            if (activeRand) {
+              persistCustomizations({ theme: pickRandomTheme('freecell', customizations.theme) });
+            }
+          }}
+        />
+      )}
+
+      <div className={`freecell ${themeClass}`}>
         {!isIntermission && (
           <GameHeader
+            key={randomThemeActive ? 'fc-rand' : 'fc-fixed'}
             title="FREECELL"
+            subtitle={gameState === 'playing' ? `${activeMode.icon} ${activeMode.fullName}` : '4 cases libres · 4 modes'}
             gameId="freecell"
             onLaunchIntermission={onLaunchIntermission || onIntermissionRequest}
-            onChangeTheme={() => {
-              const nextTheme = pickRandomTheme('freecell', customizations.theme);
-              setCustomizations(prev => {
-                const next = { ...prev, theme: nextTheme };
-                updateGameConfig('freecell', 'customizations', next);
-                return next;
-              });
-              sound.playPowerup?.();
-            }}
+            onChangeTheme={handleChangeTheme}
             onBack={handleBackWithConfirm}
-            onRestart={gameState === 'playing' ? () => setGameState('menu') : undefined}
+            onRestart={gameState === 'playing' ? () => startNewGame(activeModeId) : undefined}
             onUndo={gameState === 'playing' ? undoMove : undefined}
+            onHint={gameState === 'playing' && activeMode.allowHint ? handleRequestHint : undefined}
             onShop={() => setShowCollection(true)}
             undoDisabled={history.length === 0}
-            showBgmToggle={false} // bgm is managed automatically here or not togglable
+            showBgmToggle={false}
             centerContent={
               gameState === 'playing' ? (
-                <div style={{ color: '#8e8a9f', fontSize: '1rem' }}>Coups: <span style={{ color: '#fff', fontWeight: 'bold' }}>{moves}</span></div>
+                <div className="freecell__hud">
+                  <span className="freecell__hud-pill">
+                    Coups : <strong className="freecell__hud-value">{moves}</strong>
+                  </span>
+                  <span className="freecell__hud-pill">
+                    Fondations : <strong className="freecell__hud-value">{totalFoundations}/{activeMode.totalCards}</strong>
+                  </span>
+                </div>
+              ) : null
+            }
+            extraControls={
+              gameState === 'playing' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    setGameState('menu');
+                  }}
+                  className="freecell__header-btn"
+                  title="Choisir un autre mode FreeCell"
+                >
+                  📋 Modes
+                </button>
               ) : null
             }
           />
         )}
-        
-        {isIntermission && gameState === 'playing' && (() => {
-          const totalFoundations = foundations ? Object.values(foundations).reduce((acc, rank) => acc + (rank || 0), 0) : 0;
-          const fcProgress = victoryPhase > 0 ? 1.0 : (totalFoundations / 52);
-          return (
-            <IntermissionHeader
-              instructionText="Triez les cartes pour retourner au jeu principal."
-              onRestart={startNewGame}
-              onOtherGame={onIntermissionRequest}
-              onSkip={() => onIntermissionComplete && onIntermissionComplete(false)}
-              replaySame={replaySameIntermission}
-              onToggleReplaySame={onToggleReplaySameIntermission}
-              progress={fcProgress}
-              extraControls={
-                <button onClick={undoMove} disabled={history.length === 0} className="entract-header-btn" style={{ opacity: history.length === 0 ? 0.5 : 1 }}>
-                  ↩️ Annuler
-                </button>
-              }
-            />
-          );
-        })()}
+
+        {isIntermission && gameState === 'playing' && (
+          <IntermissionHeader
+            instructionText={`Triez les ${activeMode.totalCards} cartes pour retourner au jeu principal.`}
+            onRestart={() => startNewGame(activeModeId)}
+            onOtherGame={onIntermissionRequest}
+            onSkip={() => onIntermissionComplete?.(false)}
+            replaySame={replaySameIntermission}
+            onToggleReplaySame={onToggleReplaySameIntermission}
+            progress={progressRatio}
+            extraControls={
+              <button
+                type="button"
+                onClick={undoMove}
+                disabled={history.length === 0}
+                className={`entract-header-btn freecell__intermission-undo ${
+                  history.length === 0 ? 'freecell__intermission-undo--disabled' : ''
+                }`}
+              >
+                ↩️ Annuler
+              </button>
+            }
+          />
+        )}
 
         {gameState === 'menu' && !isIntermission && (
-          <div style={menuStyle}>
-            <div style={{ fontSize: '5rem', marginBottom: '20px', filter: 'drop-shadow(0 10px 10px rgba(0,0,0,0.5))' }}>🃏</div>
-            <h2 style={{ color: '#fff', marginBottom: '30px', textAlign: 'center' }}>Prêt à empiler les cartes ?</h2>
+          <section className="freecell__menu" aria-label="Sélection du mode FreeCell">
+            <div className="freecell__menu-hero">
+              <div className="freecell__menu-icon" aria-hidden="true">🃏</div>
+              <h2 className="freecell__menu-title">Choisissez votre mode FreeCell</h2>
+              <p className="freecell__menu-subtitle">
+                Tous les modes disposent de <strong>4 cases libres</strong>. Empilez les cartes en
+                ordre décroissant et complétez les 4 fondations de l’As vers la carte la plus haute.
+              </p>
+            </div>
+
+            <div className="freecell__mode-grid" role="radiogroup" aria-label="Niveaux de difficulté FreeCell">
+              {FREECELL_MODE_LIST.map((mode) => {
+                const isSelected = customizations.difficulty === mode.id;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => {
+                      sound.playClick();
+                      persistCustomizations({ difficulty: mode.id });
+                    }}
+                    className={`freecell__mode-card ${isSelected ? 'freecell__mode-card--active' : ''}`}
+                  >
+                    <div className="freecell__mode-header">
+                      <span className="freecell__mode-title">
+                        <span aria-hidden="true">{mode.icon}</span>
+                        <span>{mode.name}</span>
+                      </span>
+                      <span className="freecell__mode-badge">{mode.badge}</span>
+                    </div>
+                    <p className="freecell__mode-desc">{mode.description}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="freecell__menu-options">
+              <button
+                type="button"
+                disabled={!activeMode.allowAutoFoundation}
+                aria-pressed={effectiveAutoFoundation}
+                onClick={() => {
+                  sound.playClick();
+                  persistCustomizations({ autoFoundation: !customizations.autoFoundation });
+                }}
+                className={`freecell__toggle-btn ${effectiveAutoFoundation ? 'freecell__toggle-btn--active' : ''}`}
+              >
+                <span>✨ Auto-montée sûre :</span>
+                <strong>
+                  {!activeMode.allowAutoFoundation
+                    ? 'Désactivée (Expert)'
+                    : customizations.autoFoundation
+                      ? 'Activée'
+                      : 'Désactivée'}
+                </strong>
+              </button>
+            </div>
+
             <button
-              onClick={startNewGame}
-              className="retro-btn pulse-glow"
-              style={{ padding: '15px 40px', fontSize: '20px', borderColor: '#39FF14', color: '#39FF14' }}
+              type="button"
+              onClick={() => startNewGame(customizations.difficulty)}
+              className="freecell__start-btn"
             >
-              Nouvelle Partie
+              Lancer — {activeMode.fullName}
             </button>
-          </div>
+          </section>
         )}
 
         {gameState === 'playing' && (
-          <div style={gameplayContainerStyle}>
-
-
+          <div className="freecell__stage">
             <div
-              className="bloc_freecell"
-              style={boardWrapperStyle}
-              onClick={() => setSelectedCardInfo(null)}
+              className="freecell__board"
+              onClick={() => setSelectedSource(null)}
             >
-              {isMobile ? (
-                <>
-                  {/* MOBILE: Foundations at top */}
-                  <div className="bloc_as" style={{ ...slotsGroupStyle, marginBottom: '15px' }}>
-                    {SUITS.map((s) => {
-                      const currentRank = foundations[s.id];
-                      const card = currentRank > 0 ? { suit: s.id, color: s.color, rankLabel: RANKS[currentRank - 1], rankValue: currentRank } : null;
+              {/* Ligne supérieure : 4 Cases Libres + 4 Fondations */}
+              <div className="freecell__top-row">
+                <div className="freecell__zone">
+                  <span className="freecell__zone-label">Cases libres ({FREE_CELL_COUNT})</span>
+                  <div className="freecell__slots">
+                    {board.freeCells.map((card, i) => {
+                      const isSel = selectedSource?.locType === 'freecell' && selectedSource.index === i;
+                      const isHint = isSourceHinted('freecell', i) || isDestHinted('freecell', i);
                       return (
-                        <div key={`fd-${s.id}`}>
-                          {card
-                            ? renderCard(card, false, () => handleCardClick('foundation', s.id), 'foundation', s.id, false)
-                            : renderEmptySlot(() => handleCardClick('foundation', s.id), s.id, 'foundation', s.id)
-                          }
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              ) : (
-                /* DESKTOP: Top Row: FreeCells (Left) + Foundations (Right) */
-                <div style={topRowStyle}>
-                  {/* FreeCells */}
-                  <div className="bloc_tmp" style={slotsGroupStyle}>
-                    {freeCells.map((card, i) => (
-                      <div key={`fc-${i}`}>
-                        {card
-                          ? renderCard(card, selectedCardInfo?.locType === 'freecell' && selectedCardInfo?.index === i, () => handleCardClick('freecell', i), 'freecell', i, true)
-                          : renderEmptySlot(() => handleCardClick('freecell', i), '', 'freecell', i)
-                        }
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Foundations */}
-                  <div className="bloc_as" style={slotsGroupStyle}>
-                    {SUITS.map((s) => {
-                      const currentRank = foundations[s.id];
-                      const card = currentRank > 0 ? { suit: s.id, color: s.color, rankLabel: RANKS[currentRank - 1], rankValue: currentRank } : null;
-                      return (
-                        <div key={`fd-${s.id}`}>
-                          {card
-                            ? renderCard(card, false, () => handleCardClick('foundation', s.id), 'foundation', s.id, false)
-                            : renderEmptySlot(() => handleCardClick('foundation', s.id), s.id, 'foundation', s.id)
-                          }
+                        <div key={`fc-${i}`} className="freecell__slot-cell">
+                          {card ? (
+                            <PlayingCard
+                              card={card}
+                              selected={isSel}
+                              hint={isHint}
+                              draggable
+                              onClick={(e) => handleCardInteract(e, card, 'freecell', i)}
+                              onDoubleClick={(e) => {
+                                e.stopPropagation();
+                                handleQuickMove({ locType: 'freecell', index: i });
+                              }}
+                              onDragStart={(e) => handleDragStart(e, 'freecell', i)}
+                              onDragEnd={() => setSelectedSource(null)}
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={`Case libre ${i + 1} vide`}
+                              className={`freecell__slot freecell__slot--freecell ${
+                                isDestHinted('freecell', i) ? 'freecell__slot--hint' : ''
+                              }`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSlotOrCardClick('freecell', i);
+                              }}
+                              onDragOver={(e) => e.preventDefault()}
+                              onDrop={(e) => handleDrop(e, 'freecell', i)}
+                            />
+                          )}
                         </div>
                       );
                     })}
                   </div>
                 </div>
-              )}
 
-              {/* Middle/Bottom: Cascades */}
-              <div className="bloc_cards" style={cascadesContainerStyle}>
-                {cascades.map((cascade, colIndex) => (
-                  <div
-                    key={`c-${colIndex}`}
-                    style={{
-                      ...cascadeColStyle,
-                      height: isMobile ? `calc(${theme.cardHeight} + ${Math.max(0, cascade.length - 1) * theme.verticalSpacing}px)` : 'auto',
-                      marginBottom: isMobile ? '15px' : '0'
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      // Allow clicking empty cascade
-                      if (cascade.length === 0) handleCardClick('cascade', colIndex);
-                    }}
-                    onDragOver={(e) => {
-                      if (cascade.length === 0) {
-                        e.preventDefault();
-                      }
-                    }}
-                    onDrop={(e) => {
-                      if (cascade.length === 0) {
-                        handleDrop(e, 'cascade', colIndex);
-                      }
-                    }}
-                  >
-                    {cascade.length === 0 && renderEmptySlot(() => handleCardClick('cascade', colIndex), '', 'cascade', colIndex)}
+                <div className="freecell__zone">
+                  <span className="freecell__zone-label">Fondations (As → {activeMode.maxRank === 8 ? '8' : 'Roi'})</span>
+                  <div className="freecell__slots">
+                    {SUITS.map((suit) => {
+                      const currentRank = board.foundations[suit.id];
+                      const topCard = currentRank > 0
+                        ? {
+                            id: `fd-${suit.id}-${currentRank}`,
+                            suit: suit.id,
+                            suitKey: suit.key,
+                            tone: suit.tone,
+                            rankLabel: RANKS_52[currentRank - 1],
+                            rankValue: currentRank,
+                            isJoker: false
+                          }
+                        : null;
+                      const isHint = isDestHinted('foundation', suit.id);
 
-                    {cascade.map((card, cardIndex) => {
-                      const isTail = cardIndex === cascade.length - 1;
-                      const isSelected = isTail && selectedCardInfo?.locType === 'cascade' && selectedCardInfo?.index === colIndex;
                       return (
-                        <div
-                          key={card.id}
-                          style={{
-                            position: cardIndex === 0 ? 'relative' : 'absolute',
-                            top: cardIndex === 0 ? 0 : `${cardIndex * verticalSpacing}px`,
-                            zIndex: cardIndex
-                          }}
-                        >
-                          {renderCard(card, isSelected, (e) => {
-                            e.stopPropagation();
-                            if (isTail) handleCardClick('cascade', colIndex);
-                          }, 'cascade', colIndex, isTail)}
+                        <div key={`fd-${suit.id}`} className="freecell__slot-cell">
+                          {topCard ? (
+                            <PlayingCard
+                              card={topCard}
+                              hint={isHint}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSlotOrCardClick('foundation', suit.id);
+                              }}
+                              onDragOver={(e) => e.preventDefault()}
+                              onDrop={(e) => handleDrop(e, 'foundation', suit.id)}
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={`Fondation ${suit.labelFr} vide`}
+                              className={`freecell__slot freecell__slot--foundation ${
+                                suit.tone === 'red' ? 'freecell__slot--foundation-red' : ''
+                              } ${isHint ? 'freecell__slot--hint' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSlotOrCardClick('foundation', suit.id);
+                              }}
+                              onDragOver={(e) => e.preventDefault()}
+                              onDrop={(e) => handleDrop(e, 'foundation', suit.id)}
+                            >
+                              <span aria-hidden="true">{suit.id}</span>
+                            </button>
+                          )}
                         </div>
                       );
                     })}
                   </div>
-                ))}
+                </div>
               </div>
 
-              {isMobile && (
-                /* MOBILE: FreeCells at bottom (2 rows) */
-                <div className="bloc_tmp" style={{ display: 'flex', 'flexDirection': 'row', gap: '10px', justifyContent: 'center', marginTop: '20px' }}>
-                  {freeCells.map((card, i) => (
-                    <div key={`fc-${i}`}>
-                      {card
-                        ? renderCard(card, selectedCardInfo?.locType === 'freecell' && selectedCardInfo?.index === i, () => handleCardClick('freecell', i), 'freecell', i, true)
-                        : renderEmptySlot(() => handleCardClick('freecell', i), '', 'freecell', i)
-                      }
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+              {/* 8 Cascades */}
+              <div className="freecell__cascades">
+                {board.cascades.map((cascade, colIndex) => {
+                  const isDestColHint = isDestHinted('cascade', colIndex);
+                  return (
+                    <div
+                      key={`col-${colIndex}`}
+                      className="freecell__cascade"
+                      style={{ '--fc-card-count': cascade.length }}
+                    >
+                      {cascade.length === 0 ? (
+                        <button
+                          type="button"
+                          aria-label={`Colonne ${colIndex + 1} vide`}
+                          className={`freecell__slot freecell__slot--cascade ${
+                            isDestColHint ? 'freecell__slot--hint' : ''
+                          }`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSlotOrCardClick('cascade', colIndex);
+                          }}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => handleDrop(e, 'cascade', colIndex)}
+                        />
+                      ) : (
+                        cascade.map((card, cardIndex) => {
+                          const isTail = cardIndex === cascade.length - 1;
+                          const canSelect = isSelectableInCascade(board, colIndex, cardIndex, activeModeId);
+                          const isSelected =
+                            selectedSource?.locType === 'cascade' &&
+                            selectedSource.index === colIndex &&
+                            cardIndex >= selectedSource.cardIndex;
+                          const isHinted =
+                            isSourceHinted('cascade', colIndex, cardIndex) ||
+                            (isTail && isDestColHint);
 
+                          return (
+                            <div
+                              key={card.id}
+                              className={`freecell__cascade-item ${
+                                cardIndex > 0 ? 'freecell__cascade-item--stacked' : ''
+                              }`}
+                              style={{ '--fc-card-index': cardIndex }}
+                            >
+                              <PlayingCard
+                                card={card}
+                                selected={isSelected}
+                                hint={isHinted}
+                                draggable={canSelect}
+                                onClick={(e) => handleCardInteract(e, card, 'cascade', colIndex, cardIndex)}
+                                onDoubleClick={(e) => {
+                                  e.stopPropagation();
+                                  if (isTail) {
+                                    handleQuickMove({ locType: 'cascade', index: colIndex, cardIndex });
+                                  }
+                                }}
+                                onDragStart={(e) => handleDragStart(e, 'cascade', colIndex, cardIndex)}
+                                onDragEnd={() => setSelectedSource(null)}
+                                onDragOver={(e) => {
+                                  if (isTail) e.preventDefault();
+                                }}
+                                onDrop={(e) => {
+                                  if (isTail) handleDrop(e, 'cascade', colIndex);
+                                }}
+                              />
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="freecell__status-bar" aria-live="polite">
+                <span className="freecell__status-message">{statusMessage}</span>
+                <span className="freecell__status-tip">
+                  Astuce : double-clic ou glisser-déposer · séquences déplaçables selon vos cases libres
+                </span>
+              </div>
+            </div>
           </div>
         )}
 
-        {/* Unified Victory Overlay */}
         <GameVictoryOverlay
           isOpen={victoryPhase > 0}
           gameKey="freecell"
           score={Math.max(1000 - moves * 5, 100)}
           title="ROYAL !"
           badgeIcon="👑"
-          subtitle="Patience récompensée ! Toutes les suites sont complétées !"
+          subtitle={`Mode ${activeMode.fullName} réussi ! Toutes les suites sont complétées.`}
           stats={[
+            { label: 'Mode', value: activeMode.name, color: '#38bdf8' },
             { label: 'Coups', value: moves, color: '#f59e0b' }
           ]}
-          onRestart={startNewGame}
+          onRestart={() => startNewGame(activeModeId)}
           restartText="🔄 Rejouer"
-          onContinue={startNewGame}
+          onContinue={() => startNewGame(activeModeId)}
           continueText="Nouvelle Partie"
           onBack={onBack || (() => setGameState('menu'))}
           backText="← Retour au Hub"

@@ -92,6 +92,12 @@ export const GAME_THEME_DETAILS = {
     { id: 'emerald', name: 'Émeraude Royale', icon: '👑', desc: 'Vert émeraude & liserés d\'or' },
     { id: 'royal', name: 'Bleu Saphir', icon: '💎', desc: 'Velours bleu roi de prestige' }
   ],
+  eightamerican: [
+    { id: 'classic', name: 'Tapis Vert', icon: '🍀', desc: 'Feutre vert casino intemporel' },
+    { id: 'midnight', name: 'Bleu Nuit', icon: '🌙', desc: 'Velours bleu nocturne & éclats azur' },
+    { id: 'royal', name: 'Bordeaux Royal', icon: '👑', desc: 'Salon bordeaux impérial & or' },
+    { id: 'wood', name: 'Table en Bois', icon: '🪵', desc: 'Chaleur boisée & ambiance conviviale' }
+  ],
   hangman: [
     { id: 'chalk', name: 'Tableau Noir', icon: '🖍️', desc: 'Ardoise mate & craie douce' },
     { id: 'paper', name: 'Cahier d’écolier', icon: '📝', desc: 'Papier ligné & encre bleue' },

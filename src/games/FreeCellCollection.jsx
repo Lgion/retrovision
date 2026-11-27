@@ -1,26 +1,33 @@
-import React from 'react';
 import Boutique from '../components/Boutique';
+import { GAME_THEME_DETAILS } from '../utils/themeManager';
+import { FREECELL_MODE_LIST } from './freecell/engine';
+
+const modeItems = FREECELL_MODE_LIST.map((mode) => ({
+  id: mode.id,
+  name: mode.fullName,
+  icon: mode.icon,
+  description: `${mode.badge} — ${mode.description}`
+}));
+
+const themeItems = (GAME_THEME_DETAILS.freecell || []).map((t) => ({
+  id: t.id,
+  name: t.name,
+  icon: t.icon,
+  description: t.desc
+}));
 
 const categories = [
   {
     id: 'difficulty',
-    name: 'Niveau',
+    name: 'Mode (4 Cases Libres)',
     icon: '⚡',
-    items: [
-      { id: 'facile', name: 'Facile (4 Cellules)', icon: '🟢' },
-      { id: 'moyen', name: 'Moyen (3 Cellules)', icon: '🟡' },
-      { id: 'difficile', name: 'Difficile (2 Cellules)', icon: '🔴' }
-    ]
+    items: modeItems
   },
   {
     id: 'theme',
     name: 'Thème Visuel',
     icon: '🎨',
-    items: [
-      { id: 'classic', name: 'Tapis Vert Classique', icon: '🃏' },
-      { id: 'dark', name: 'Mode Sombre', icon: '🌑' },
-      { id: 'royal', name: 'Tapis Rouge Royal', icon: '👑' }
-    ]
+    items: themeItems
   }
 ];
 
