@@ -1,29 +1,29 @@
-/* Le 8 Américain — Architecture CSS externe 100 % BEM */
+/* Le 8 Américain — Architecture CSS externe 100 % BEM, zéro scroll mobile (100dvh) */
 
 .eight-american {
-  --ea-surface: rgba(15, 23, 42, 0.92);
-  --ea-table-bg: radial-gradient(circle at 50% 35%, #117a37 0%, #0a5b28 60%, #063d1b 100%);
+  --ea-surface: #0b1220;
+  --ea-table-bg: radial-gradient(circle at 50% 35%, #11803a 0%, #0a5e29 60%, #063c1a 100%);
   --ea-table-border: #052e14;
-  --ea-panel-bg: rgba(15, 23, 42, 0.72);
   --ea-panel-border: rgba(255, 255, 255, 0.14);
   --ea-text: #f8fafc;
   --ea-muted: #cbd5e1;
-  --ea-accent: #10b981;
 
   display: flex;
   flex-direction: column;
   inline-size: 100%;
-  max-inline-size: 1080px;
-  min-block-size: min(100%, 100dvh);
+  max-inline-size: 1040px;
+  block-size: 100dvh;
+  max-block-size: 100dvh;
   margin-inline: auto;
-  padding: clamp(8px, 1.8vw, 18px);
-  border-radius: 16px;
   background: var(--ea-surface);
-  backdrop-filter: blur(10px);
   color: var(--ea-text);
   position: relative;
   box-sizing: border-box;
-  gap: 12px;
+  overflow: hidden;
+}
+
+.eight-american--menu {
+  overflow-y: auto;
 }
 
 /* Thèmes visuels (alignés avec themeManager.js) */
@@ -47,124 +47,66 @@
   --ea-table-border: #d97706;
 }
 
-/* HUD d'en-tête */
-.eight-american__hud {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.eight-american__hud-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding-block: 4px;
-  padding-inline: 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--ea-muted);
-}
-
-.eight-american__hud-pill--joker {
-  background: rgba(139, 92, 246, 0.2);
-  border-color: rgba(167, 139, 250, 0.55);
-  color: #ddd6fe;
-}
-
-.eight-american__hud-value {
-  color: #ffffff;
-  font-weight: 800;
-}
-
-.eight-american__header-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-block-size: 40px;
-  padding-block: 6px;
-  padding-inline: 12px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
+/* Utilitaire lecteur d'écran */
+.eight-american__sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
-.eight-american__header-btn:hover {
-  background: rgba(56, 189, 248, 0.22);
-  border-color: #38bdf8;
-}
-
-.eight-american__header-btn:focus-visible {
-  outline: 3px solid #38bdf8;
-  outline-offset: 2px;
-}
-
-/* Écran de menu */
+/* =========================================================
+   ÉCRAN DE MENU (Épuré & compact)
+   ========================================================= */
 .eight-american__menu {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   flex: 1 1 auto;
-  gap: 18px;
-  padding-block: 12px;
-  padding-inline: clamp(8px, 2vw, 24px);
+  gap: 14px;
+  padding-block: 14px;
+  padding-inline: clamp(12px, 3vw, 24px);
 }
 
 .eight-american__menu-hero {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 10px;
   text-align: center;
-  gap: 6px;
 }
 
 .eight-american__menu-icon {
-  font-size: clamp(2.8rem, 7vw, 4.2rem);
+  font-size: clamp(2rem, 6vw, 2.8rem);
   line-height: 1;
 }
 
 .eight-american__menu-title {
   margin: 0;
-  font-size: clamp(1.3rem, 3vw, 1.85rem);
+  font-size: clamp(1.25rem, 3.5vw, 1.7rem);
   font-weight: 800;
   color: #ffffff;
   text-wrap: balance;
 }
 
-.eight-american__menu-subtitle {
-  margin: 0;
-  font-size: 0.94rem;
-  color: var(--ea-muted);
-  max-inline-size: 58ch;
-  text-wrap: pretty;
-}
-
 .eight-american__setup-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
   inline-size: 100%;
-  max-inline-size: 880px;
+  max-inline-size: 820px;
 }
 
 .eight-american__setup-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: 8px;
+  padding: 12px;
   border-radius: 14px;
   border: 1.5px solid var(--ea-panel-border);
   background: rgba(30, 41, 59, 0.72);
@@ -172,7 +114,7 @@
 
 .eight-american__setup-label {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -182,20 +124,20 @@
 .eight-american__choice-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .eight-american__choice-btn {
   flex: 1 1 auto;
   min-block-size: 42px;
-  padding-block: 8px;
-  padding-inline: 12px;
+  padding-block: 6px;
+  padding-inline: 10px;
   border-radius: 10px;
   border: 1.5px solid rgba(255, 255, 255, 0.16);
   background: rgba(15, 23, 42, 0.65);
   color: var(--ea-muted);
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
   cursor: pointer;
   transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
@@ -213,73 +155,65 @@
 
 .eight-american__choice-btn--active {
   border-color: #10b981;
-  background: rgba(16, 185, 129, 0.22);
+  background: rgba(16, 185, 129, 0.24);
   color: #ffffff;
 }
 
 .eight-american__choice-btn--joker-active {
   border-color: #a855f7;
-  background: rgba(139, 92, 246, 0.25);
+  background: rgba(139, 92, 246, 0.26);
   color: #f5f3ff;
 }
 
-/* Mémo visuel des règles */
+/* Mémo visuel ultra-concis */
 .eight-american__rules-legend {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
   inline-size: 100%;
-  max-inline-size: 880px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  border: 1px dashed rgba(255, 255, 255, 0.22);
-  background: rgba(15, 23, 42, 0.52);
-  list-style: none;
+  max-inline-size: 820px;
+  padding: 0;
   margin: 0;
+  list-style: none;
 }
 
 .eight-american__rule-item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.82rem;
+  gap: 5px;
+  padding-block: 4px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.65);
+  font-size: 0.78rem;
+  font-weight: 700;
   color: var(--ea-muted);
 }
 
 .eight-american__rule-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: 32px;
-  block-size: 26px;
-  padding-inline: 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   font-weight: 900;
-  font-size: 0.82rem;
-  flex-shrink: 0;
 }
 
 .eight-american__rule-badge--joker {
-  background: rgba(139, 92, 246, 0.35);
-  color: #e9d5ff;
+  color: #d8b4fe;
 }
 
 .eight-american__start-btn {
-  min-block-size: 52px;
-  padding-block: 14px;
+  min-block-size: 50px;
+  padding-block: 12px;
   padding-inline: 36px;
   border-radius: 14px;
   border: 2px solid #34d399;
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: #ffffff;
   font-family: inherit;
-  font-size: 1.1rem;
+  font-size: 1.08rem;
   font-weight: 800;
-  letter-spacing: 0.03em;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4);
+  box-shadow: 0 8px 22px rgba(16, 185, 129, 0.4);
   transition: transform 0.18s ease, filter 0.18s ease;
 }
 
@@ -293,135 +227,135 @@
   outline-offset: 3px;
 }
 
-/* Table de jeu */
+/* =========================================================
+   TABLE DE JEU (100 % hauteur restante, ZÉRO SCROLL)
+   ========================================================= */
 .eight-american__table {
   container: ea-table / inline-size;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  flex: 1 1 auto;
-  gap: clamp(12px, 2cqi, 20px);
-  padding: clamp(10px, 2.2cqi, 22px);
-  border-radius: 16px;
-  border: clamp(3px, 0.6cqi, 6px) solid var(--ea-table-border);
+  flex: 1 1 0;
+  min-block-size: 0;
+  gap: clamp(6px, 1.2dvh, 14px);
+  padding-block: clamp(6px, 1.2dvh, 14px);
+  padding-inline: clamp(6px, 2vw, 18px);
+  padding-block-end: max(clamp(6px, 1.2dvh, 14px), env(safe-area-inset-bottom, 0px));
   background: var(--ea-table-bg);
-  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.45), 0 10px 30px rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.45);
   box-sizing: border-box;
-  min-block-size: clamp(460px, 68dvh, 680px);
+  overflow: hidden;
 }
 
-/* Zone adversaires */
+/* Barre adversaires : 1 seule ligne compacte */
 .eight-american__opponents {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .eight-american__opponent {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
-  flex: 1 1 140px;
-  max-inline-size: 240px;
-  padding: 10px 12px;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  max-inline-size: 210px;
+  padding-block: 6px;
+  padding-inline: 10px;
   border-radius: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.16);
-  background: rgba(15, 23, 42, 0.52);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: rgba(15, 23, 42, 0.56);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
 }
 
 .eight-american__opponent--active {
   border-color: #fbbf24;
-  background: rgba(15, 23, 42, 0.78);
-  box-shadow: 0 0 18px rgba(251, 191, 36, 0.45);
-  transform: translateY(-2px);
+  background: rgba(245, 158, 11, 0.26);
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 4px 16px rgba(251, 191, 36, 0.45);
+  transform: translateY(-1px);
 }
 
-.eight-american__opponent-header {
-  display: flex;
+.eight-american__opponent-id {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  inline-size: 100%;
-  gap: 6px;
+  gap: 5px;
+  min-inline-size: 0;
+}
+
+.eight-american__opponent-avatar {
+  font-size: 1.1rem;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .eight-american__opponent-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.92rem;
+  font-size: 0.85rem;
   font-weight: 800;
   color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eight-american__opponent-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .eight-american__opponent-count {
-  padding-block: 2px;
-  padding-inline: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 26px;
+  block-size: 24px;
+  padding-inline: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #ffffff;
 }
 
 .eight-american__opponent-count--last {
   background: #ef4444;
-  color: #ffffff;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
 }
 
-.eight-american__opponent-cards {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-inline-start: 10px;
+.eight-american__opponent-pts {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fde68a;
 }
 
-.eight-american__mini-back {
-  --card-width: 28px;
-  --card-aspect: 5 / 7;
-  margin-inline-start: -10px;
-  pointer-events: none;
-}
-
-.eight-american__opponent-score {
-  font-size: 0.76rem;
-  color: var(--ea-muted);
-  font-weight: 600;
-}
-
-/* Zone centrale : Pioche, Défausse & Indicateurs */
+/* Zone centrale : Pioche · Indicateur Couleur/Sens · Défausse */
 .eight-american__center {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  gap: 8px;
 }
 
 .eight-american__piles-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: clamp(16px, 4cqi, 40px);
+  gap: clamp(12px, 4cqi, 32px);
 }
 
 .eight-american__pile-box {
-  --card-width: clamp(78px, 13cqi, 108px);
+  --card-width: clamp(66px, min(20cqi, 12.5dvh), 96px);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
-}
-
-.eight-american__pile-label {
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.82);
+  justify-content: center;
 }
 
 .eight-american__deck-wrap {
@@ -430,232 +364,311 @@
 
 .eight-american__deck-badge {
   position: absolute;
-  inset-block-start: -10px;
-  inset-inline-end: -10px;
+  inset-block-start: -8px;
+  inset-inline-end: -8px;
   z-index: 5;
-  padding-block: 3px;
-  padding-inline: 8px;
+  min-inline-size: 26px;
+  padding-block: 2px;
+  padding-inline: 7px;
   border-radius: 999px;
   background: #0f172a;
   border: 2px solid #38bdf8;
   color: #ffffff;
   font-size: 0.78rem;
   font-weight: 900;
+  text-align: center;
   pointer-events: none;
+}
+
+.eight-american__deck-badge--prompt {
+  background: #059669;
+  border-color: #6ee7b7;
+  animation: ea-pulse-scale 0.95s ease-in-out infinite alternate;
 }
 
 .eight-american__deck-badge--attack {
   background: #dc2626;
   border-color: #fde047;
-  color: #ffffff;
-  font-size: 0.88rem;
-  animation: ea-attack-pulse 1s ease-in-out infinite alternate;
+  font-size: 0.9rem;
+  animation: ea-pulse-scale 0.85s ease-in-out infinite alternate;
 }
 
+/* Colonne d'icônes centrale (Couleur demandée + Sens + Attaque) */
 .eight-american__indicators {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  min-inline-size: 132px;
-}
-
-.eight-american__suit-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding-block: 8px;
-  padding-inline: 16px;
-  border-radius: 14px;
-  background: rgba(255, 254, 246, 0.96);
-  border: 2px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  font-weight: 900;
-  font-size: 1rem;
-}
-
-.eight-american__suit-badge--red {
-  color: #c21807;
-}
-
-.eight-american__suit-badge--black {
-  color: #111827;
-}
-
-.eight-american__suit-symbol {
-  font-size: 1.45rem;
-  line-height: 1;
-}
-
-.eight-american__direction-chip {
-  display: inline-flex;
-  align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding-block: 4px;
-  padding-inline: 12px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.58);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #e2e8f0;
 }
 
-.eight-american__attack-chip {
-  padding-block: 4px;
-  padding-inline: 12px;
+.eight-american__suit-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: clamp(46px, 11cqi, 58px);
+  block-size: clamp(46px, 11cqi, 58px);
+  border-radius: 14px;
+  background: #fffef6;
+  border: 2.5px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+}
+
+.eight-american__suit-chip--red {
+  color: #dc2626;
+}
+
+.eight-american__suit-chip--black {
+  color: #0f172a;
+}
+
+.eight-american__suit-chip-icon {
+  inline-size: 66%;
+  block-size: 66%;
+}
+
+.eight-american__meta-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.eight-american__direction-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  color: #f8fafc;
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.eight-american__attack-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-block: 3px;
+  padding-inline: 9px;
   border-radius: 999px;
-  background: rgba(220, 38, 38, 0.9);
+  background: #dc2626;
   border: 1.5px solid #fde047;
   color: #ffffff;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 900;
 }
 
-.eight-american__status-banner {
-  inline-size: 100%;
-  max-inline-size: 680px;
-  padding-block: 9px;
-  padding-inline: 16px;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.68);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  text-align: center;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.eight-american__status-banner--your-turn {
-  border-color: #34d399;
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
-}
-
-/* Zone du joueur humain */
+/* =========================================================
+   ZONE JOUEUR : INDICATEUR DE TOUR TRÈS VISIBLE + MAIN
+   SUPERPOSÉE QUI MONTE VERS LE HAUT
+   ========================================================= */
 .eight-american__player-area {
+  container: ea-hand / inline-size;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+  padding-block: 8px 6px;
+  padding-inline: clamp(6px, 1.6cqi, 12px);
+  border-radius: 16px;
+  border: 2.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.42);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, opacity 0.22s ease;
 }
 
-.eight-american__player-toolbar {
+.eight-american__player-area--active {
+  border-color: #34d399;
+  background: rgba(6, 78, 59, 0.46);
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.28), 0 -4px 24px rgba(16, 185, 129, 0.38);
+}
+
+.eight-american__player-area--waiting {
+  border-color: rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.56);
+  opacity: 0.72;
+}
+
+/* Bandeau compact de tour (À VOUS vs Adversaire) */
+.eight-american__turn-strip {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
   inline-size: 100%;
+  min-block-size: 30px;
 }
 
-.eight-american__player-meta {
+.eight-american__turn-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-  font-weight: 800;
-  color: #ffffff;
+  gap: 7px;
+  padding-block: 4px;
+  padding-inline: 14px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
 
-.eight-american__player-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+.eight-american__turn-badge--human {
+  background: #10b981;
+  color: #022c22;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.65);
 }
 
-.eight-american__action-btn {
-  min-block-size: 44px;
-  padding-block: 8px;
-  padding-inline: 16px;
-  border-radius: 12px;
-  border: 2px solid #38bdf8;
-  background: rgba(2, 132, 199, 0.25);
+.eight-american__turn-badge--attack {
+  background: #ef4444;
   color: #ffffff;
+  border: 1.5px solid #fde047;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.7);
+}
+
+.eight-american__turn-badge--ai {
+  background: rgba(245, 158, 11, 0.24);
+  border: 1.5px solid #fbbf24;
+  color: #fde68a;
+  text-transform: none;
+}
+
+.eight-american__turn-dot {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: ea-dot-blink 1.1s ease-in-out infinite alternate;
+}
+
+.eight-american__pass-btn {
+  min-block-size: 32px;
+  padding-block: 4px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  border: 1.5px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.24);
+  color: #fef3c7;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.15s ease;
 }
 
-.eight-american__action-btn:hover:not(:disabled) {
-  background: rgba(2, 132, 199, 0.45);
-  transform: translateY(-1px);
+.eight-american__pass-btn:hover {
+  background: rgba(245, 158, 11, 0.42);
 }
 
-.eight-american__action-btn:focus-visible {
+.eight-american__pass-btn:focus-visible {
   outline: 3px solid #38bdf8;
   outline-offset: 2px;
 }
 
-.eight-american__action-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.eight-american__score-mini {
+  padding-block: 3px;
+  padding-inline: 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #fde68a;
 }
 
-.eight-american__action-btn--attack {
-  border-color: #fde047;
-  background: rgba(220, 38, 38, 0.85);
-}
-
-.eight-american__action-btn--pass {
-  border-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.26);
-  color: #fef3c7;
-}
-
-/* Main du joueur : cartes lisibles et cliquables */
+/* Main en rangées superposées à 50 % (les lignes existantes montent vers le haut) */
 .eight-american__hand {
-  --card-width: clamp(68px, 11.5cqi, 96px);
+  --ea-cards-per-row: 5;
+  --ea-hand-gap: 5px;
+  --ea-overlap-ratio: 0.5;
+  --ea-hand-card-w: min(
+    calc((100cqi - (var(--ea-cards-per-row) - 1) * var(--ea-hand-gap)) / var(--ea-cards-per-row)),
+    11.5dvh,
+    86px
+  );
+  --ea-hand-card-h: calc(var(--ea-hand-card-w) * 1.4);
+  --card-width: var(--ea-hand-card-w);
+  --card-height: var(--ea-hand-card-h);
+
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  inline-size: 100%;
+  padding-block-start: 6px;
+}
+
+/* Ajustement dynamique quand la main dépasse 2 rangées pour rester sans scroll */
+.eight-american__hand--rows-3 {
+  --ea-hand-card-w: min(
+    calc((100cqi - (var(--ea-cards-per-row) - 1) * var(--ea-hand-gap)) / var(--ea-cards-per-row)),
+    9.6dvh,
+    82px
+  );
+  --ea-overlap-ratio: 0.5;
+}
+
+.eight-american__hand--rows-4 {
+  --ea-hand-card-w: min(
+    calc((100cqi - (var(--ea-cards-per-row) - 1) * var(--ea-hand-gap)) / var(--ea-cards-per-row)),
+    8dvh,
+    74px
+  );
+  --ea-overlap-ratio: 0.54;
+}
+
+.eight-american__hand-row {
+  --ea-row-index: 0;
+  position: relative;
+  z-index: calc(var(--ea-row-index) + 1);
+  display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: clamp(6px, 1.1cqi, 10px);
+  gap: var(--ea-hand-gap);
   inline-size: 100%;
-  padding-block: 10px 4px;
+}
+
+.eight-american__hand-row--overlapped {
+  margin-block-start: calc(var(--ea-hand-card-h) * var(--ea-overlap-ratio) * -1);
 }
 
 .eight-american__hand-item {
   display: flex;
 }
 
-/* Dialog natif pour le choix de couleur après un 8 ou Joker */
+/* =========================================================
+   DIALOG NATIF DE CHOIX DE COULEUR (8 / JOKER)
+   ========================================================= */
 .eight-american__suit-dialog {
-  inline-size: min(400px, calc(100vw - 24px));
-  padding: 24px;
+  inline-size: min(340px, calc(100vw - 24px));
+  padding: 20px;
   border-radius: 20px;
   border: 2px solid #38bdf8;
   background: #0f172a;
   color: #ffffff;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
 }
 
 .eight-american__suit-dialog::backdrop {
-  background: rgba(2, 6, 23, 0.72);
+  background: rgba(2, 6, 23, 0.74);
   backdrop-filter: blur(5px);
 }
 
 .eight-american__suit-dialog-title {
-  margin: 0 0 6px 0;
-  font-size: 1.25rem;
+  margin: 0 0 14px 0;
+  font-size: 1.1rem;
   font-weight: 800;
   text-align: center;
   color: #38bdf8;
 }
 
-.eight-american__suit-dialog-desc {
-  margin: 0 0 18px 0;
-  font-size: 0.9rem;
-  text-align: center;
-  color: var(--ea-muted);
-}
-
 .eight-american__suit-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
 .eight-american__suit-option {
@@ -663,8 +676,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-block-size: 76px;
+  gap: 6px;
+  min-block-size: 80px;
   padding: 12px;
   border-radius: 14px;
   border: 2px solid rgba(255, 255, 255, 0.18);
@@ -687,23 +700,25 @@
 }
 
 .eight-american__suit-option--red {
-  color: #c21807;
+  color: #dc2626;
 }
 
 .eight-american__suit-option--black {
-  color: #111827;
+  color: #0f172a;
 }
 
-.eight-american__suit-option-symbol {
-  font-size: 2rem;
-  line-height: 1;
+.eight-american__suit-option-icon {
+  inline-size: 38px;
+  block-size: 38px;
 }
 
 .eight-american__suit-option-label {
-  font-size: 0.92rem;
+  font-size: 0.88rem;
 }
 
-/* Panneau de fin de manche / défaite */
+/* =========================================================
+   PANNEAU DE FIN DE MANCHE / DÉFAITE
+   ========================================================= */
 .eight-american__result-backdrop {
   position: fixed;
   inset: 0;
@@ -712,7 +727,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(2, 6, 23, 0.76);
+  background: rgba(2, 6, 23, 0.78);
   backdrop-filter: blur(6px);
 }
 
@@ -720,9 +735,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  inline-size: min(440px, 100%);
-  padding: 26px 22px;
+  gap: 12px;
+  inline-size: min(400px, 100%);
+  padding: 22px 18px;
   border-radius: 22px;
   border: 3px solid #f59e0b;
   background: #0f172a;
@@ -732,20 +747,20 @@
 }
 
 .eight-american__result-icon {
-  font-size: 3rem;
+  font-size: 2.6rem;
   line-height: 1;
 }
 
 .eight-american__result-title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   font-weight: 900;
   color: #fbbf24;
 }
 
 .eight-american__result-subtitle {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   color: var(--ea-muted);
 }
 
@@ -763,10 +778,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.07);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
@@ -784,16 +799,16 @@
 }
 
 .eight-american__result-btn {
-  flex: 1 1 140px;
+  flex: 1 1 130px;
   min-block-size: 46px;
   padding-block: 10px;
-  padding-inline: 16px;
+  padding-inline: 14px;
   border-radius: 12px;
   border: 2px solid #10b981;
   background: #10b981;
   color: #ffffff;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 800;
   cursor: pointer;
 }
@@ -804,28 +819,45 @@
   color: #e2e8f0;
 }
 
-@keyframes ea-attack-pulse {
+@keyframes ea-pulse-scale {
   from {
     transform: scale(1);
   }
   to {
-    transform: scale(1.08);
+    transform: scale(1.09);
   }
 }
 
-@media (max-width: 600px) {
+@keyframes ea-dot-blink {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 641px) {
   .eight-american {
-    border-radius: 0;
-    padding: 8px;
+    border-radius: 16px;
+    block-size: min(100dvh, 920px);
+  }
+
+  .eight-american__hand {
+    --ea-cards-per-row: 8;
+    --ea-hand-gap: 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .eight-american__deck-badge--attack {
+  .eight-american__deck-badge--prompt,
+  .eight-american__deck-badge--attack,
+  .eight-american__turn-dot {
     animation: none;
   }
 
   .eight-american__opponent,
+  .eight-american__player-area,
   .eight-american__choice-btn,
   .eight-american__start-btn,
   .eight-american__suit-option {

@@ -1,4 +1,3 @@
-import React from 'react';
 import { sound } from '../utils/sound';
 import { haptic } from '../utils/haptics';
 import { isRandomThemeEnabled } from '../utils/themeManager';
@@ -26,6 +25,7 @@ export default function GameHeader({
   centerContent,
   extraControls,
   style = {},
+  compact = false,
   gameId,
   onChangeTheme,
   onLaunchIntermission,
@@ -285,9 +285,74 @@ export default function GameHeader({
             padding: 0 12px !important;
           }
         }
+
+        /* Mode compact optionnel (1 seule ligne, idéal mobile sans scroll) */
+        .gh-container--compact {
+          padding: 4px 8px !important;
+          gap: 4px !important;
+        }
+        .gh-container--compact .gh-top-row {
+          flex-wrap: nowrap !important;
+          gap: 6px !important;
+        }
+        .gh-container--compact .gh-left {
+          gap: 6px !important;
+          min-width: 0;
+        }
+        .gh-container--compact .gh-back-btn {
+          min-height: 40px;
+          min-width: 40px;
+          padding: 4px 10px;
+          font-size: 13px;
+        }
+        .gh-container--compact .gh-title {
+          font-size: 0.92rem !important;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .gh-container--compact .gh-subtitle {
+          display: none !important;
+        }
+        .gh-container--compact .gh-right {
+          display: flex !important;
+          align-items: center;
+          gap: 5px !important;
+          margin-left: auto;
+        }
+        .gh-container--compact .gh-controls {
+          order: unset !important;
+          width: auto !important;
+          margin-top: 0 !important;
+          flex-wrap: nowrap !important;
+          gap: 5px !important;
+        }
+        .gh-container--compact .candy-btn {
+          width: 40px;
+          height: 40px;
+          font-size: 1.15rem !important;
+          border-bottom-width: 3px !important;
+        }
+        .gh-container--compact .candy-btn.btn-shop {
+          width: 40px;
+          padding: 0 !important;
+          border-radius: 50%;
+        }
+        .gh-container--compact .btn-shop-text {
+          display: none !important;
+        }
+        .gh-container--compact .btn-icon {
+          width: 19px;
+          height: 19px;
+        }
+        @media (max-width: 480px) {
+          .gh-container--compact .gh-title {
+            display: none !important;
+          }
+        }
       `}</style>
 
-      <div className="gh-container" style={style}>
+      <div className={`gh-container ${compact ? 'gh-container--compact' : ''}`} style={style}>
         <div className="gh-top-row">
           {/* Left Area: Back Button & Title */}
           <div className="gh-left">

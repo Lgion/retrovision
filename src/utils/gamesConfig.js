@@ -152,6 +152,7 @@ export const GAMES_CONFIG = {
     settingsIcon: '8️⃣',
     subtitle: 'Cartes, couleurs & tactique',
     color: '#10b981',
+    fullscreen: true,
     binaryScore: true,
     supportsIntermission: true,
     supportsIntro: true,

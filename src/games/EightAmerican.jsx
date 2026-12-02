@@ -10,7 +10,7 @@ import {
 import { useRandomTheme } from '../hooks/useRandomTheme';
 import { useConfirm } from '../components/ConfirmContext';
 import { SUITS, SUIT_BY_ID, getSuitLabelFr } from '../utils/cards';
-import PlayingCard from '../components/PlayingCard';
+import PlayingCard, { SuitIcon } from '../components/PlayingCard';
 import GameIntro from '../components/GameIntro';
 import GameHeader from '../components/GameHeader';
 import IntermissionHeader from '../components/IntermissionHeader';
@@ -56,6 +56,17 @@ export default function EightAmerican({
   const [showIntro, setShowIntro] = useState(!skipIntro && !isIntermission);
   const [showCollection, setShowCollection] = useState(false);
   const [screen, setScreen] = useState(isIntermission ? 'playing' : 'menu');
+  const [cardsPerRow, setCardsPerRow] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches ? 5 : 8
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 640px)');
+    const sync = (e) => setCardsPerRow(e.matches ? 5 : 8);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const [customizations, setCustomizations] = useState(() => {
     const saved = getGameConfig('eightamerican', 'customizations', {
@@ -92,7 +103,7 @@ export default function EightAmerican({
   );
   const [roundNumber, setRoundNumber] = useState(1);
   const [matchScores, setMatchScores] = useState({});
-  const [hintTarget, setHintTarget] = useState(null); // { type: 'play', cardId } | { type: 'draw' } | null
+  const [hintTarget, setHintTarget] = useState(null);
   const [victoryOpen, setVictoryOpen] = useState(false);
   const [finalScore, setFinalScore] = useState(0);
 
@@ -154,7 +165,6 @@ export default function EightAmerican({
     setHintTarget(null);
   }, [roundNumber, effectivePlayerCount, initialHandSize, effectiveJokerEnabled]);
 
-  // Démarrage automatique en Entracte
   useEffect(() => {
     if (isIntermission) {
       const timer = setTimeout(() => startMatch(), 0);
@@ -162,7 +172,6 @@ export default function EightAmerican({
     }
   }, [isIntermission, startMatch]);
 
-  // Ouverture / fermeture du <dialog> natif pour choisir la couleur (8 ou Joker humain)
   const humanNeedsSuit =
     screen === 'playing' &&
     roundState.phase === 'chooseSuit' &&
@@ -178,7 +187,6 @@ export default function EightAmerican({
     }
   }, [humanNeedsSuit]);
 
-  // Protection avant fermeture navigateur
   useEffect(() => {
     const handleBeforeUnload = (e) => {
       if (screen === 'playing' && roundState.phase !== 'over') {
@@ -191,7 +199,6 @@ export default function EightAmerican({
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [screen, roundState.phase]);
 
-  // Gestion de fin de manche / match
   const lastHandledWinRef = useRef(null);
   useEffect(() => {
     if (screen !== 'playing' || roundState.phase !== 'over') {
@@ -257,7 +264,6 @@ export default function EightAmerican({
     startMatch
   ]);
 
-  // Tours séquencés de l'IA
   useEffect(() => {
     if (screen !== 'playing' || roundState.phase === 'over') return;
     const activeIdx = roundState.phase === 'chooseSuit'
@@ -266,7 +272,7 @@ export default function EightAmerican({
     const activePlayer = roundState.players[activeIdx];
     if (!activePlayer || activePlayer.isHuman) return;
 
-    const delay = roundState.phase === 'chooseSuit' ? 500 : 750;
+    const delay = roundState.phase === 'chooseSuit' ? 480 : 720;
     const timer = setTimeout(() => {
       const action = chooseAiAction(roundState, activeDifficulty);
       if (action.type === 'chooseSuit') {
@@ -313,6 +319,15 @@ export default function EightAmerican({
     if (!isHumanTurn) return new Set();
     return new Set(getPlayableCards(roundState, 0).map((c) => c.id));
   }, [isHumanTurn, roundState]);
+
+  const handRows = useMemo(() => {
+    const hand = humanPlayer?.hand || [];
+    const rows = [];
+    for (let i = 0; i < hand.length; i += cardsPerRow) {
+      rows.push(hand.slice(i, i + cardsPerRow));
+    }
+    return rows;
+  }, [humanPlayer?.hand, cardsPerRow]);
 
   const handleHumanPlayCard = (card) => {
     if (!isHumanTurn) return;
@@ -416,6 +431,12 @@ export default function EightAmerican({
   const topDiscard = getTopDiscard(roundState);
   const activeSuitObj = SUIT_BY_ID[roundState.activeSuit] || SUITS[0];
   const opponents = roundState.players.slice(1);
+  const activeActorIdx = roundState.phase === 'chooseSuit'
+    ? (roundState.suitChooserIdx ?? roundState.currentIdx)
+    : roundState.currentIdx;
+  const activeActor = roundState.players[activeActorIdx];
+  const mustDrawNow = isHumanTurn && playableIds.size === 0 && !roundState.hasDrawnThisTurn;
+
   const intermissionProgress = victoryOpen
     ? 1
     : Math.max(0, Math.min(1, (initialHandSize - (humanPlayer?.hand.length || 0)) / initialHandSize));
@@ -429,6 +450,11 @@ export default function EightAmerican({
     !(isIntermission && winnerPlayer?.isHuman);
 
   const themeClass = `eight-american--theme-${VALID_THEMES.has(customizations.theme) ? customizations.theme : 'classic'}`;
+  const handRowModifier = handRows.length >= 4
+    ? 'eight-american__hand--rows-4'
+    : handRows.length === 3
+      ? 'eight-american__hand--rows-3'
+      : '';
 
   return (
     <>
@@ -460,16 +486,13 @@ export default function EightAmerican({
         />
       )}
 
-      <div className={`eight-american ${themeClass}`}>
+      <div className={`eight-american ${themeClass} ${screen === 'menu' ? 'eight-american--menu' : 'eight-american--playing'}`}>
         {!isIntermission && (
           <GameHeader
             key={randomThemeActive ? 'ea-rand' : 'ea-fixed'}
-            title="LE 8 AMÉRICAIN"
-            subtitle={
-              screen === 'playing'
-                ? `${diffConfig.icon} ${diffConfig.name} · ${effectivePlayerCount} joueurs`
-                : 'Cartes, couleurs & tactique'
-            }
+            title="8 AMÉRICAIN"
+            backText={screen === 'playing' ? '←' : '← Retour'}
+            compact={screen === 'playing'}
             gameId="eightamerican"
             onLaunchIntermission={onLaunchIntermission || onIntermissionRequest}
             onChangeTheme={handleChangeTheme}
@@ -479,46 +502,12 @@ export default function EightAmerican({
             hintDisabled={!isHumanTurn}
             onShop={() => setShowCollection(true)}
             showBgmToggle={false}
-            centerContent={
-              screen === 'playing' ? (
-                <div className="eight-american__hud">
-                  <span className="eight-american__hud-pill">
-                    Pioche : <strong className="eight-american__hud-value">{roundState.drawPile.length}</strong>
-                  </span>
-                  {effectiveMatchFormat === 'match100' && (
-                    <span className="eight-american__hud-pill">
-                      Manche <strong className="eight-american__hud-value">{roundNumber}</strong> · Score{' '}
-                      <strong className="eight-american__hud-value">{matchScores.human || 0}/{MATCH_TARGET_SCORE}</strong>
-                    </span>
-                  )}
-                  {effectiveJokerEnabled && (
-                    <span className="eight-american__hud-pill eight-american__hud-pill--joker">
-                      🃏 Joker actif
-                    </span>
-                  )}
-                </div>
-              ) : null
-            }
-            extraControls={
-              screen === 'playing' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playClick();
-                    setScreen('menu');
-                  }}
-                  className="eight-american__header-btn"
-                >
-                  📋 Options
-                </button>
-              ) : null
-            }
           />
         )}
 
         {isIntermission && screen === 'playing' && (
           <IntermissionHeader
-            instructionText="Videz votre main de 5 cartes avant votre adversaire !"
+            instructionText="Videz vos 5 cartes !"
             onRestart={() => startMatch()}
             onOtherGame={onIntermissionRequest}
             onSkip={() => onIntermissionComplete?.(false)}
@@ -532,11 +521,7 @@ export default function EightAmerican({
           <section className="eight-american__menu" aria-label="Configuration du 8 Américain">
             <div className="eight-american__menu-hero">
               <div className="eight-american__menu-icon" aria-hidden="true">8️⃣</div>
-              <h2 className="eight-american__menu-title">Préparez votre table de 8 Américain</h2>
-              <p className="eight-american__menu-subtitle">
-                Débarrassez-vous de toutes vos cartes en posant la même couleur ou la même valeur
-                que la défausse.
-              </p>
+              <h2 className="eight-american__menu-title">Le 8 Américain</h2>
             </div>
 
             <div className="eight-american__setup-grid">
@@ -563,7 +548,7 @@ export default function EightAmerican({
               </div>
 
               <div className="eight-american__setup-card">
-                <h3 className="eight-american__setup-label">Nombre de joueurs</h3>
+                <h3 className="eight-american__setup-label">Joueurs</h3>
                 <div className="eight-american__choice-row">
                   {[2, 3, 4].map((count) => (
                     <button
@@ -611,7 +596,7 @@ export default function EightAmerican({
                       customizations.matchFormat === 'match100' ? 'eight-american__choice-btn--active' : ''
                     }`}
                   >
-                    🏆 Match 100 pts
+                    🏆 100 pts
                   </button>
                   <button
                     type="button"
@@ -630,30 +615,30 @@ export default function EightAmerican({
               </div>
             </div>
 
-            <ul className="eight-american__rules-legend" aria-label="Rappel des cartes spéciales">
+            <ul className="eight-american__rules-legend" aria-label="Cartes spéciales">
               <li className="eight-american__rule-item">
                 <span className="eight-american__rule-badge">8</span>
-                <span>Change la couleur demandée</span>
+                <span>Couleur</span>
               </li>
               <li className="eight-american__rule-item">
                 <span className="eight-american__rule-badge">A</span>
-                <span>+1 carte cumulable (As sur As)</span>
+                <span>+1</span>
               </li>
               <li className="eight-american__rule-item">
                 <span className="eight-american__rule-badge">2</span>
-                <span>+2 cartes cumulable (2 sur 2)</span>
+                <span>+2</span>
               </li>
               <li className="eight-american__rule-item">
                 <span className="eight-american__rule-badge">J</span>
-                <span>Saute le tour du suivant</span>
+                <span>⏭</span>
               </li>
               <li className="eight-american__rule-item">
                 <span className="eight-american__rule-badge">10</span>
-                <span>Inverse le sens du jeu</span>
+                <span>⇄</span>
               </li>
               <li className="eight-american__rule-item">
                 <span className="eight-american__rule-badge eight-american__rule-badge--joker">🃏</span>
-                <span>Option : pare As/2, sinon agit comme un 8</span>
+                <span>Pare / 8</span>
               </li>
             </ul>
 
@@ -662,19 +647,23 @@ export default function EightAmerican({
               onClick={() => startMatch()}
               className="eight-american__start-btn"
             >
-              Distribuer les cartes
+              Jouer
             </button>
           </section>
         )}
 
         {screen === 'playing' && (
           <div className="eight-american__table">
-            {/* Adversaires IA */}
+            {/* Annonce discrète pour lecteur d'écran sans encombrer l'écran */}
+            <span className="eight-american__sr-only" aria-live="polite">
+              {roundState.log}
+            </span>
+
+            {/* Adversaires IA (1 seule ligne compacte) */}
             <div className="eight-american__opponents">
               {opponents.map((opp, idx) => {
                 const realIdx = idx + 1;
-                const isTurn = roundState.currentIdx === realIdx && roundState.phase !== 'over';
-                const visibleBacks = Math.min(opp.hand.length, 6);
+                const isTurn = activeActorIdx === realIdx && roundState.phase !== 'over';
 
                 return (
                   <div
@@ -682,183 +671,202 @@ export default function EightAmerican({
                     className={`eight-american__opponent ${
                       isTurn ? 'eight-american__opponent--active' : ''
                     }`}
+                    aria-current={isTurn ? 'step' : undefined}
                   >
-                    <div className="eight-american__opponent-header">
-                      <span className="eight-american__opponent-name">
-                        <span aria-hidden="true">{opp.avatar}</span>
-                        <span>{opp.name}</span>
+                    <span className="eight-american__opponent-id">
+                      <span className="eight-american__opponent-avatar" aria-hidden="true">
+                        {opp.avatar}
                       </span>
+                      <span className="eight-american__opponent-name">{opp.name}</span>
+                    </span>
+
+                    <span className="eight-american__opponent-badges">
+                      {effectiveMatchFormat === 'match100' && (
+                        <span className="eight-american__opponent-pts">
+                          {matchScores[opp.id] || 0}p
+                        </span>
+                      )}
                       <span
                         className={`eight-american__opponent-count ${
                           opp.hand.length === 1 ? 'eight-american__opponent-count--last' : ''
                         }`}
+                        aria-label={`${opp.hand.length} carte${opp.hand.length > 1 ? 's' : ''}`}
                       >
-                        {opp.hand.length === 1 ? 'Dernière !' : `${opp.hand.length} cartes`}
+                        {opp.hand.length === 1 ? '1!' : opp.hand.length}
                       </span>
-                    </div>
-
-                    <div className="eight-american__opponent-cards" aria-hidden="true">
-                      {Array.from({ length: visibleBacks }).map((_, bIdx) => (
-                        <div key={bIdx} className="eight-american__mini-back">
-                          <PlayingCard faceDown interactive={false} />
-                        </div>
-                      ))}
-                    </div>
-
-                    {effectiveMatchFormat === 'match100' && (
-                      <div className="eight-american__opponent-score">
-                        Score : {matchScores[opp.id] || 0} pts
-                      </div>
-                    )}
+                    </span>
                   </div>
                 );
               })}
             </div>
 
-            {/* Zone centrale : Pioche, Défausse & Couleur active */}
+            {/* Zone centrale : Pioche · Couleur/Sens · Défausse */}
             <div className="eight-american__center">
               <div className="eight-american__piles-row">
                 <div className="eight-american__pile-box">
-                  <span className="eight-american__pile-label">Pioche</span>
                   <div className="eight-american__deck-wrap">
                     <span
                       className={`eight-american__deck-badge ${
-                        roundState.pending.count > 0 ? 'eight-american__deck-badge--attack' : ''
+                        roundState.pending.count > 0
+                          ? 'eight-american__deck-badge--attack'
+                          : mustDrawNow
+                            ? 'eight-american__deck-badge--prompt'
+                            : ''
                       }`}
                     >
                       {roundState.pending.count > 0
                         ? `+${roundState.pending.count}`
-                        : roundState.drawPile.length}
+                        : mustDrawNow
+                          ? '+1'
+                          : roundState.drawPile.length}
                     </span>
                     <PlayingCard
                       faceDown
-                      playable={isHumanTurn && playableIds.size === 0 && !roundState.hasDrawnThisTurn}
+                      playable={mustDrawNow}
                       hint={hintTarget?.type === 'draw'}
                       disabled={!isHumanTurn || (roundState.pending.count === 0 && roundState.hasDrawnThisTurn)}
                       ariaLabel={
                         roundState.pending.count > 0
-                          ? `Subir la pénalité et piocher ${roundState.pending.count} cartes`
-                          : `Piocher une carte (${roundState.drawPile.length} restantes)`
+                          ? `Piocher ${roundState.pending.count} cartes`
+                          : `Piocher (${roundState.drawPile.length} cartes)`
                       }
                       onClick={handleHumanDraw}
                     />
                   </div>
                 </div>
 
-                <div className="eight-american__pile-box">
-                  <span className="eight-american__pile-label">Défausse</span>
-                  <PlayingCard card={topDiscard} interactive={false} />
-                </div>
-
                 <div className="eight-american__indicators">
                   <div
-                    className={`eight-american__suit-badge ${
+                    className={`eight-american__suit-chip ${
                       activeSuitObj.tone === 'red'
-                        ? 'eight-american__suit-badge--red'
-                        : 'eight-american__suit-badge--black'
+                        ? 'eight-american__suit-chip--red'
+                        : 'eight-american__suit-chip--black'
                     }`}
+                    role="img"
+                    aria-label={`Couleur demandée : ${getSuitLabelFr(activeSuitObj.id)}`}
                   >
-                    <span className="eight-american__suit-symbol" aria-hidden="true">
-                      {activeSuitObj.id}
+                    <SuitIcon suit={activeSuitObj.id} className="eight-american__suit-chip-icon" />
+                  </div>
+
+                  <div className="eight-american__meta-icons">
+                    <span
+                      className="eight-american__direction-pill"
+                      aria-label={roundState.direction === 1 ? 'Sens horaire' : 'Sens inverse'}
+                    >
+                      {roundState.direction === 1 ? '↻' : '↺'}
                     </span>
-                    <span>{getSuitLabelFr(activeSuitObj.id)}</span>
-                  </div>
 
-                  <div className="eight-american__direction-chip">
-                    <span aria-hidden="true">{roundState.direction === 1 ? '↻' : '↺'}</span>
-                    <span>Sens {roundState.direction === 1 ? 'horaire' : 'inverse'}</span>
+                    {roundState.pending.count > 0 && (
+                      <span className="eight-american__attack-pill">
+                        ⚡+{roundState.pending.count}
+                      </span>
+                    )}
                   </div>
-
-                  {roundState.pending.count > 0 && (
-                    <div className="eight-american__attack-chip">
-                      ⚡ Attaque +{roundState.pending.count} ({roundState.pending.kind === 'A' ? 'As' : '2'})
-                    </div>
-                  )}
                 </div>
-              </div>
 
-              <div
-                className={`eight-american__status-banner ${
-                  isHumanTurn ? 'eight-american__status-banner--your-turn' : ''
-                }`}
-                aria-live="polite"
-              >
-                {roundState.log}
+                <div className="eight-american__pile-box">
+                  <PlayingCard card={topDiscard} largeIndex interactive={false} />
+                </div>
               </div>
             </div>
 
-            {/* Main du joueur */}
-            <div className="eight-american__player-area">
-              <div className="eight-american__player-toolbar">
-                <span className="eight-american__player-meta">
-                  <span>🧑 Votre main ({humanPlayer.hand.length} carte{humanPlayer.hand.length > 1 ? 's' : ''})</span>
-                </span>
+            {/* Zone joueur : halo vert actif / tamisé en attente + rangées superposées montantes */}
+            <div
+              className={`eight-american__player-area ${
+                isHumanTurn || humanNeedsSuit
+                  ? 'eight-american__player-area--active'
+                  : 'eight-american__player-area--waiting'
+              }`}
+            >
+              <div className="eight-american__turn-strip">
+                {isHumanTurn ? (
+                  roundState.pending.count > 0 ? (
+                    <span className="eight-american__turn-badge eight-american__turn-badge--attack">
+                      <span className="eight-american__turn-dot" aria-hidden="true" />
+                      <span>⚡ +{roundState.pending.count} · À vous</span>
+                    </span>
+                  ) : (
+                    <span className="eight-american__turn-badge eight-american__turn-badge--human">
+                      <span className="eight-american__turn-dot" aria-hidden="true" />
+                      <span>À vous</span>
+                    </span>
+                  )
+                ) : humanNeedsSuit ? (
+                  <span className="eight-american__turn-badge eight-american__turn-badge--human">
+                    <span>Couleur ?</span>
+                  </span>
+                ) : activeActor && !activeActor.isHuman ? (
+                  <span className="eight-american__turn-badge eight-american__turn-badge--ai">
+                    <span aria-hidden="true">{activeActor.avatar}</span>
+                    <span>{activeActor.name}…</span>
+                  </span>
+                ) : null}
 
-                <div className="eight-american__player-actions">
-                  {isHumanTurn && !roundState.hasDrawnThisTurn && (
-                    <button
-                      type="button"
-                      onClick={handleHumanDraw}
-                      className={`eight-american__action-btn ${
-                        roundState.pending.count > 0 ? 'eight-american__action-btn--attack' : ''
-                      }`}
-                    >
-                      {roundState.pending.count > 0
-                        ? `Piocher +${roundState.pending.count}`
-                        : '🃏 Piocher 1 carte'}
-                    </button>
-                  )}
+                {isHumanTurn && roundState.hasDrawnThisTurn && (
+                  <button
+                    type="button"
+                    onClick={handleHumanPass}
+                    className="eight-american__pass-btn"
+                  >
+                    Passer ⏭
+                  </button>
+                )}
 
-                  {isHumanTurn && roundState.hasDrawnThisTurn && (
-                    <button
-                      type="button"
-                      onClick={handleHumanPass}
-                      className="eight-american__action-btn eight-american__action-btn--pass"
-                    >
-                      ⏭ Passer le tour
-                    </button>
-                  )}
-                </div>
+                {effectiveMatchFormat === 'match100' && (
+                  <span className="eight-american__score-mini">
+                    {matchScores.human || 0}/{MATCH_TARGET_SCORE}p
+                  </span>
+                )}
               </div>
 
-              <div className="eight-american__hand" role="group" aria-label="Cartes dans votre main">
-                {humanPlayer.hand.map((card) => {
-                  const canPlay = isHumanTurn && playableIds.has(card.id);
-                  const shouldHighlight = diffConfig.highlightPlayable && canPlay;
-                  const shouldDim =
-                    isHumanTurn &&
-                    diffConfig.highlightPlayable &&
-                    !canPlay;
-                  const isHinted = hintTarget?.type === 'play' && hintTarget.cardId === card.id;
+              <div
+                className={`eight-american__hand ${handRowModifier}`.trim()}
+                role="group"
+                aria-label="Votre main"
+                style={{ '--ea-cards-per-row': cardsPerRow }}
+              >
+                {handRows.map((rowCards, rowIdx) => (
+                  <div
+                    key={`row-${rowIdx}`}
+                    className={`eight-american__hand-row ${
+                      rowIdx > 0 ? 'eight-american__hand-row--overlapped' : ''
+                    }`}
+                    style={{ '--ea-row-index': rowIdx }}
+                  >
+                    {rowCards.map((card) => {
+                      const canPlay = isHumanTurn && playableIds.has(card.id);
+                      const shouldHighlight = diffConfig.highlightPlayable && canPlay;
+                      const shouldDim = isHumanTurn && diffConfig.highlightPlayable && !canPlay;
+                      const isHinted = hintTarget?.type === 'play' && hintTarget.cardId === card.id;
 
-                  return (
-                    <div key={card.id} className="eight-american__hand-item">
-                      <PlayingCard
-                        card={card}
-                        playable={shouldHighlight}
-                        dimmed={shouldDim}
-                        hint={isHinted}
-                        disabled={!isHumanTurn}
-                        onClick={() => handleHumanPlayCard(card)}
-                      />
-                    </div>
-                  );
-                })}
+                      return (
+                        <div key={card.id} className="eight-american__hand-item">
+                          <PlayingCard
+                            card={card}
+                            largeIndex
+                            playable={shouldHighlight}
+                            dimmed={shouldDim}
+                            hint={isHinted}
+                            disabled={!isHumanTurn}
+                            onClick={() => handleHumanPlayCard(card)}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         )}
 
-        {/* Dialog natif de sélection de couleur après un 8 ou un Joker */}
+        {/* Dialog natif de sélection de couleur (SVG nets et grands) */}
         <dialog
           ref={suitDialogRef}
           className="eight-american__suit-dialog"
           onCancel={(e) => e.preventDefault()}
         >
-          <h3 className="eight-american__suit-dialog-title">Choisissez la couleur demandée</h3>
-          <p className="eight-american__suit-dialog-desc">
-            Le joueur suivant devra jouer cette couleur ou une carte spéciale compatible.
-          </p>
+          <h3 className="eight-american__suit-dialog-title">Couleur ?</h3>
           <div className="eight-american__suit-grid">
             {SUITS.map((suit) => (
               <button
@@ -871,16 +879,14 @@ export default function EightAmerican({
                     : 'eight-american__suit-option--black'
                 }`}
               >
-                <span className="eight-american__suit-option-symbol" aria-hidden="true">
-                  {suit.id}
-                </span>
+                <SuitIcon suit={suit.id} className="eight-american__suit-option-icon" />
                 <span className="eight-american__suit-option-label">{suit.labelFr}</span>
               </button>
             ))}
           </div>
         </dialog>
 
-        {/* Écran de fin de manche (défaite ou manche intermédiaire en Match 100 pts) */}
+        {/* Fin de manche / défaite */}
         {showNonVictoryResult && winnerPlayer && (
           <div className="eight-american__result-backdrop" role="dialog" aria-modal="true">
             <div className="eight-american__result-card">
@@ -889,13 +895,11 @@ export default function EightAmerican({
               </div>
               <h3 className="eight-american__result-title">
                 {winnerPlayer.isHuman
-                  ? `Manche ${roundNumber} remportée !`
-                  : matchLeaderReached && effectiveMatchFormat === 'match100'
-                    ? `${winnerPlayer.name} remporte le match !`
-                    : `${winnerPlayer.name} remporte la manche`}
+                  ? `Manche ${roundNumber} gagnée !`
+                  : `${winnerPlayer.name} gagne`}
               </h3>
               <p className="eight-american__result-subtitle">
-                +{roundState.roundPoints} points marqués sur cette manche.
+                +{roundState.roundPoints} pts
               </p>
 
               {effectiveMatchFormat === 'match100' && (
@@ -908,7 +912,7 @@ export default function EightAmerican({
                       }`}
                     >
                       <span>{p.avatar} {p.name}</span>
-                      <strong>{matchScores[p.id] || 0} / {MATCH_TARGET_SCORE} pts</strong>
+                      <strong>{matchScores[p.id] || 0}/{MATCH_TARGET_SCORE}</strong>
                     </li>
                   ))}
                 </ul>
@@ -921,7 +925,7 @@ export default function EightAmerican({
                     onClick={startNextRound}
                     className="eight-american__result-btn"
                   >
-                    ▶ Manche suivante
+                    ▶ Suivante
                   </button>
                 ) : (
                   <button
@@ -942,7 +946,7 @@ export default function EightAmerican({
                     }}
                     className="eight-american__result-btn eight-american__result-btn--secondary"
                   >
-                    📋 Options
+                    Menu
                   </button>
                 )}
               </div>
@@ -954,23 +958,23 @@ export default function EightAmerican({
           isOpen={victoryOpen}
           gameKey="eightamerican"
           score={finalScore}
-          title="MAGNIFIQUE !"
+          title="GAGNÉ !"
           badgeIcon="8️⃣"
           subtitle={
             effectiveMatchFormat === 'match100'
               ? `Match remporté en ${roundNumber} manche${roundNumber > 1 ? 's' : ''} !`
-              : 'Vous avez vidé votre main en premier !'
+              : 'Main vidée !'
           }
           stats={[
             { label: 'Score', value: `${finalScore} pts`, color: '#10b981' },
-            { label: 'Table', value: `${effectivePlayerCount} joueurs`, color: '#38bdf8' }
+            { label: 'Table', value: `${effectivePlayerCount} J`, color: '#38bdf8' }
           ]}
           onRestart={() => startMatch()}
           restartText="🔄 Rejouer"
           onContinue={() => startMatch()}
           continueText="Nouvelle Partie"
           onBack={onBack || (() => setScreen('menu'))}
-          backText="← Retour au Hub"
+          backText="← Hub"
           isIntermission={isIntermission}
           onIntermissionComplete={onIntermissionComplete}
           onIntermissionRequest={onIntermissionRequest}
