@@ -13,7 +13,7 @@ const DEFAULT_CONFIGS = {
     jigsaw: { difficulty: 'easy' },
     unblock: { levelProgress: 0 },
     freecell: { layout: 'standard', customizations: { difficulty: 'moyen', theme: 'classic', autoFoundation: true } },
-    eightamerican: { customizations: { difficulty: 'moyen', playerCount: 2, jokerEnabled: false, matchFormat: 'single', theme: 'classic' } },
+    eightamerican: { customizations: { difficulty: 'moyen', cardsPerPlayer: 8, playerCount: 2, jokerEnabled: false, matchFormat: 'single', theme: 'classic' } },
     mines: { boardSize: 9, numMines: 10, flagModeDefault: false },
     arrows: { mode: 'dense' },
     blockfantasy: { theme: 'fantasy', mode: 'classic', gridSize: 10 },

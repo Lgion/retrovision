@@ -310,12 +310,12 @@
 /* Dos de carte */
 .playing-card__back {
   position: absolute;
-  inset: clamp(3px, 6cqi, 6px);
+  inset: clamp(1.5px, 6cqi, 6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: calc(var(--card-radius) - 2px);
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: max(2px, calc(var(--card-radius) - 2px));
+  border: 1px solid rgba(255, 255, 255, 0.35);
   background: repeating-linear-gradient(
     45deg,
     rgba(255, 255, 255, 0.09) 0,
@@ -338,7 +338,7 @@
 }
 
 .playing-card__back-emblem {
-  font-size: clamp(10px, 24cqi, 24px);
+  font-size: clamp(6px, 26cqi, 24px);
   color: #bae6fd;
   line-height: 1;
 }

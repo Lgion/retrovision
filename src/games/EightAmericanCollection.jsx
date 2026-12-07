@@ -1,12 +1,27 @@
 import Boutique from '../components/Boutique';
 import { GAME_THEME_DETAILS } from '../utils/themeManager';
-import { DIFFICULTY_INFO } from './eightamerican/engine';
+import { CARD_COUNT_OPTIONS, DIFFICULTY_INFO } from './eightamerican/engine';
 
 const difficultyItems = Object.values(DIFFICULTY_INFO).map((d) => ({
   id: d.id,
   name: d.name,
   icon: d.icon,
   description: d.description
+}));
+
+const CARD_COUNT_DESCRIPTIONS = {
+  4: 'Partie express (défaut Facile)',
+  6: 'Partie courte et dynamique',
+  8: 'Main traditionnelle (défaut Classique)',
+  10: 'Partie prolongée',
+  12: 'Défi tactique (défaut Stratège)'
+};
+
+const cardCountItems = CARD_COUNT_OPTIONS.map((count) => ({
+  id: count,
+  name: `${count} cartes`,
+  icon: '🎴',
+  description: CARD_COUNT_DESCRIPTIONS[count] || `${count} cartes distribuées par joueur`
 }));
 
 const playersItems = [
@@ -38,6 +53,12 @@ const categories = [
     name: 'Difficulté',
     icon: '⚡',
     items: difficultyItems
+  },
+  {
+    id: 'cardsPerPlayer',
+    name: 'Cartes de départ',
+    icon: '🎴',
+    items: cardCountItems
   },
   {
     id: 'playerCount',

@@ -9,12 +9,34 @@ export const AI_PROFILES = [
 
 export const NEUTRAL_START_RANKS = new Set(['3', '4', '5', '6', '7', '9', 'Q', 'K']);
 
+const SUIT_SORT_ORDER = { '♥': 0, '♠': 1, '♦': 2, '♣': 3 };
+
+/**
+ * Trie une main dans un ordre lisible : par famille (alternance rouge/noir : ♥, ♠, ♦, ♣),
+ * puis par valeur croissante (A → K), avec le Joker à la fin.
+ */
+export function sortHand(hand) {
+  if (!Array.isArray(hand)) return [];
+  return [...hand].sort((a, b) => {
+    if (a.isJoker && b.isJoker) return a.id.localeCompare(b.id);
+    if (a.isJoker) return 1;
+    if (b.isJoker) return -1;
+
+    const suitDiff = (SUIT_SORT_ORDER[a.suit] ?? 9) - (SUIT_SORT_ORDER[b.suit] ?? 9);
+    if (suitDiff !== 0) return suitDiff;
+    return (a.rankValue || 0) - (b.rankValue || 0);
+  });
+}
+
+export const CARD_COUNT_OPTIONS = [4, 6, 8, 10, 12];
+
 export const DIFFICULTY_INFO = {
   facile: {
     id: 'facile',
     name: 'Facile',
     icon: '🟢',
-    description: 'Cartes jouables surlignées, bouton Indice actif et IA détendue.',
+    defaultCards: 4,
+    description: '4 cartes par défaut, cartes jouables surlignées, bouton Indice actif et IA détendue.',
     highlightPlayable: true,
     allowHint: true
   },
@@ -22,7 +44,8 @@ export const DIFFICULTY_INFO = {
     id: 'moyen',
     name: 'Classique',
     icon: '🟡',
-    description: 'Cartes jouables signalées, IA équilibrée qui privilégie sa couleur forte.',
+    defaultCards: 8,
+    description: '8 cartes par défaut, cartes jouables signalées et IA équilibrée.',
     highlightPlayable: true,
     allowHint: true
   },
@@ -30,11 +53,16 @@ export const DIFFICULTY_INFO = {
     id: 'difficile',
     name: 'Stratège',
     icon: '🔴',
-    description: 'Sans aide visuelle ni indice ; IA tactique qui protège ses 8 et Jokers.',
+    defaultCards: 12,
+    description: '12 cartes par défaut, sans aide visuelle ni indice ; IA tactique.',
     highlightPlayable: false,
     allowHint: false
   }
 };
+
+export function getDefaultCardsForDifficulty(difficultyId) {
+  return DIFFICULTY_INFO[difficultyId]?.defaultCards ?? 8;
+}
 
 export function stepPlayerIndex(currentIdx, steps, playerCount) {
   return ((currentIdx + steps) % playerCount + playerCount) % playerCount;
@@ -71,33 +99,12 @@ export function createRoundState({
   humanName = 'Vous'
 } = {}) {
   const safeCount = Math.min(4, Math.max(2, Number(playerCount) || 2));
+  const safeCards = Math.min(12, Math.max(1, Number(cardsPerPlayer) || 8));
   const jokers = jokerEnabled ? 1 : 0;
   const deck = createDeck({ ranks: RANKS_52, jokers, shouldShuffle: true });
 
-  const players = [
-    { id: 'human', name: humanName, avatar: '🧑', isHuman: true, hand: [] }
-  ];
-
-  for (let i = 0; i < safeCount - 1; i++) {
-    const profile = AI_PROFILES[i];
-    players.push({
-      id: profile.id,
-      name: profile.name,
-      avatar: profile.avatar,
-      isHuman: false,
-      hand: []
-    });
-  }
-
-  // Distribution initiale
-  for (let c = 0; c < cardsPerPlayer; c++) {
-    for (let p = 0; p < safeCount; p++) {
-      const card = deck.pop();
-      if (card) players[p].hand.push(card);
-    }
-  }
-
-  // Retourner une carte de départ neutre (3,4,5,6,7,9,Q,K)
+  // Retourner une carte de départ neutre (3,4,5,6,7,9,Q,K) AVANT la distribution
+  // afin de la garantir même en 4 joueurs × 12 cartes (48 cartes distribuées).
   const skipped = [];
   let startCard = null;
   while (deck.length > 0) {
@@ -119,6 +126,29 @@ export function createRoundState({
     startCard = deck.pop();
   }
 
+  const players = [
+    { id: 'human', name: humanName, avatar: '🧑', isHuman: true, hand: [] }
+  ];
+
+  for (let i = 0; i < safeCount - 1; i++) {
+    const profile = AI_PROFILES[i];
+    players.push({
+      id: profile.id,
+      name: profile.name,
+      avatar: profile.avatar,
+      isHuman: false,
+      hand: []
+    });
+  }
+
+  // Distribution initiale
+  for (let c = 0; c < safeCards; c++) {
+    for (let p = 0; p < safeCount; p++) {
+      const card = deck.pop();
+      if (card) players[p].hand.push(card);
+    }
+  }
+
   const startIdx = stepPlayerIndex(startingPlayerIdx, 0, safeCount);
   const starter = players[startIdx];
 
@@ -132,8 +162,6 @@ export function createRoundState({
     pending: { kind: null, count: 0 },
     phase: 'play', // 'play' | 'chooseSuit' | 'over'
     suitChooserIdx: null,
-    hasDrawnThisTurn: false,
-    lastDrawnCardId: null,
     consecutiveEmptyPasses: 0,
     winnerIdx: null,
     roundPoints: 0,
@@ -241,8 +269,6 @@ export function applyPlay(state, playerIdx, cardId) {
         pending: { kind: null, count: 0 },
         phase: 'over',
         suitChooserIdx: null,
-        hasDrawnThisTurn: false,
-        lastDrawnCardId: null,
         consecutiveEmptyPasses: 0,
         winnerIdx: playerIdx,
         roundPoints,
@@ -270,8 +296,6 @@ export function applyPlay(state, playerIdx, cardId) {
         pending: { kind: null, count: 0 },
         phase: 'chooseSuit',
         suitChooserIdx: playerIdx,
-        hasDrawnThisTurn: false,
-        lastDrawnCardId: null,
         consecutiveEmptyPasses: 0,
         log: msg
       }
@@ -290,8 +314,6 @@ export function applyPlay(state, playerIdx, cardId) {
         activeSuit: card.suit,
         phase: 'chooseSuit',
         suitChooserIdx: playerIdx,
-        hasDrawnThisTurn: false,
-        lastDrawnCardId: null,
         consecutiveEmptyPasses: 0,
         log: `${actorLabel} un 8 — choix de la nouvelle couleur.`
       }
@@ -312,8 +334,6 @@ export function applyPlay(state, playerIdx, cardId) {
         activeSuit: card.suit,
         currentIdx: nextIdx,
         pending: { kind: 'A', count: nextCount },
-        hasDrawnThisTurn: false,
-        lastDrawnCardId: null,
         consecutiveEmptyPasses: 0,
         log: `${actorLabel} ${getCardAriaLabel(card)} — pénalité +${nextCount} carte${nextCount > 1 ? 's' : ''} !`
       }
@@ -334,8 +354,6 @@ export function applyPlay(state, playerIdx, cardId) {
         activeSuit: card.suit,
         currentIdx: nextIdx,
         pending: { kind: '2', count: nextCount },
-        hasDrawnThisTurn: false,
-        lastDrawnCardId: null,
         consecutiveEmptyPasses: 0,
         log: `${actorLabel} ${getCardAriaLabel(card)} — pénalité +${nextCount} cartes !`
       }
@@ -360,16 +378,33 @@ export function applyPlay(state, playerIdx, cardId) {
         discardPile: nextDiscard,
         activeSuit: card.suit,
         currentIdx: nextIdx,
-        hasDrawnThisTurn: false,
-        lastDrawnCardId: null,
         consecutiveEmptyPasses: 0,
         log: skipMsg
       }
     };
   }
 
-  // 10 : inverse le sens (en duel, effet visuel uniquement, le tour passe à l'adversaire)
+  // 10 : inverse le sens si > 2 joueurs ; à 2 joueurs, même rôle que le Valet (saute le tour adverse)
   if (card.rankLabel === '10') {
+    if (n === 2) {
+      const skippedIdx = stepPlayerIndex(playerIdx, state.direction, n);
+      const nextIdx = stepPlayerIndex(playerIdx, state.direction * 2, n);
+      const skippedPlayer = nextPlayers[skippedIdx];
+      return {
+        ok: true,
+        effect: 'skip',
+        state: {
+          ...state,
+          players: nextPlayers,
+          discardPile: nextDiscard,
+          activeSuit: card.suit,
+          currentIdx: nextIdx,
+          consecutiveEmptyPasses: 0,
+          log: `${actorLabel} ${getCardAriaLabel(card)} — ${skippedPlayer.isHuman ? 'vous passez votre tour' : `${skippedPlayer.name} passe son tour`}, ${player.isHuman ? 'vous rejouez !' : `${player.name} rejoue !`}`
+        }
+      };
+    }
+
     const nextDirection = -state.direction;
     const nextIdx = stepPlayerIndex(playerIdx, nextDirection, n);
     return {
@@ -382,8 +417,6 @@ export function applyPlay(state, playerIdx, cardId) {
         activeSuit: card.suit,
         direction: nextDirection,
         currentIdx: nextIdx,
-        hasDrawnThisTurn: false,
-        lastDrawnCardId: null,
         consecutiveEmptyPasses: 0,
         log: `${actorLabel} ${getCardAriaLabel(card)} — changement de sens (${nextDirection === 1 ? '↻' : '↺'}) !`
       }
@@ -401,8 +434,6 @@ export function applyPlay(state, playerIdx, cardId) {
       discardPile: nextDiscard,
       activeSuit: card.suit,
       currentIdx: nextIdx,
-      hasDrawnThisTurn: false,
-      lastDrawnCardId: null,
       consecutiveEmptyPasses: 0,
       log: `${actorLabel} ${getCardAriaLabel(card)}.`
     }
@@ -465,8 +496,6 @@ export function applyDraw(state, playerIdx) {
         discardPile,
         pending: { kind: null, count: 0 },
         currentIdx: nextIdx,
-        hasDrawnThisTurn: false,
-        lastDrawnCardId: null,
         consecutiveEmptyPasses: drawn.length === 0 ? state.consecutiveEmptyPasses + 1 : 0,
         log: drawn.length > 0
           ? `${actorVerb} ${drawn.length} carte${drawn.length > 1 ? 's' : ''} (pénalité) et passe son tour.`
@@ -475,11 +504,7 @@ export function applyDraw(state, playerIdx) {
     };
   }
 
-  // Cas 2 : tour normal (1 seule pioche par tour)
-  if (state.hasDrawnThisTurn) {
-    return { ok: false, state };
-  }
-
+  // Cas 2 : tour normal — piocher 1 carte met fin au tour immédiatement
   const { drawn, drawPile, discardPile } = drawFromPiles(state.drawPile, state.discardPile, 1);
 
   // Si aucune carte disponible du tout, passer le tour avec garde-fou anti-blocage
@@ -517,8 +542,6 @@ export function applyDraw(state, playerIdx) {
       state: {
         ...state,
         currentIdx: nextIdx,
-        hasDrawnThisTurn: false,
-        lastDrawnCardId: null,
         consecutiveEmptyPasses: nextPasses,
         log: `Pioche vide — ${player.isHuman ? 'vous passez votre tour.' : `${player.name} passe son tour.`}`
       }
@@ -530,67 +553,20 @@ export function applyDraw(state, playerIdx) {
     idx === playerIdx ? { ...p, hand: [...p.hand, drawnCard] } : { ...p, hand: [...p.hand] }
   );
 
-  const canPlayDrawn = isCardPlayable(drawnCard, state);
-
-  if (canPlayDrawn) {
-    return {
-      ok: true,
-      drawnCount: 1,
-      canPlayDrawn: true,
-      state: {
-        ...state,
-        players: nextPlayers,
-        drawPile,
-        discardPile,
-        hasDrawnThisTurn: true,
-        lastDrawnCardId: drawnCard.id,
-        consecutiveEmptyPasses: 0,
-        log: player.isHuman
-          ? `Vous piochez ${getCardAriaLabel(drawnCard)} — jouable maintenant ou passez le tour.`
-          : `${player.name} pioche 1 carte.`
-      }
-    };
-  }
-
   const nextIdx = stepPlayerIndex(playerIdx, state.direction, n);
   return {
     ok: true,
     drawnCount: 1,
-    canPlayDrawn: false,
     state: {
       ...state,
       players: nextPlayers,
       drawPile,
       discardPile,
       currentIdx: nextIdx,
-      hasDrawnThisTurn: false,
-      lastDrawnCardId: null,
       consecutiveEmptyPasses: 0,
       log: player.isHuman
         ? `Vous piochez ${getCardAriaLabel(drawnCard)} — tour suivant.`
-        : `${player.name} pioche 1 carte et passe.`
-    }
-  };
-}
-
-/**
- * Permet au joueur de passer son tour après avoir pioché une carte jouable qu'il préfère garder.
- */
-export function applyPassAfterDraw(state, playerIdx) {
-  if (state.phase !== 'play' || state.currentIdx !== playerIdx || !state.hasDrawnThisTurn) {
-    return { ok: false, state };
-  }
-  const player = state.players[playerIdx];
-  const nextIdx = stepPlayerIndex(playerIdx, state.direction, state.players.length);
-
-  return {
-    ok: true,
-    state: {
-      ...state,
-      currentIdx: nextIdx,
-      hasDrawnThisTurn: false,
-      lastDrawnCardId: null,
-      log: player.isHuman ? 'Vous passez votre tour.' : `${player.name} passe son tour.`
+        : `${player.name} pioche 1 carte et passe son tour.`
     }
   };
 }
@@ -633,7 +609,7 @@ export function chooseAiAction(state, difficulty = 'moyen') {
   const playable = getPlayableCards(state, playerIdx);
 
   if (playable.length === 0) {
-    return state.hasDrawnThisTurn ? { type: 'pass' } : { type: 'draw' };
+    return { type: 'draw' };
   }
 
   // Difficulté Facile : jeu détendu et aléatoire
@@ -672,7 +648,7 @@ export function chooseAiAction(state, difficulty = 'moyen') {
           if (card.rankLabel === '2') score += 35;
           if (card.rankLabel === 'A') score += 28;
           if (card.rankLabel === 'J') score += 24;
-          if (card.rankLabel === '10' && state.players.length > 2) score += 18;
+          if (card.rankLabel === '10') score += state.players.length === 2 ? 24 : 18;
         }
         // Si c'est la dernière carte, gagner immédiatement
         if (player.hand.length === 1) score += 100;
